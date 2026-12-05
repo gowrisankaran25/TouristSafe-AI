@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block title %}{{ 'Edit' if team else 'Add' }} rescue team{% endblock %}
+{% block page_title %}{{ 'Edit' if team else 'Add' }} Rescue Team{% endblock %}
+{% block page_subtitle %}Rescue accounts receive their own secure login{% endblock %}
+{% block content %}
+<div class="row justify-content-center"><div class="col-lg-8">
+  <div class="card-soft"><div class="card-header"><i class="fa-solid fa-truck-medical me-2 text-primary"></i>Team details</div><div class="card-body">
+    <form method="POST" novalidate>
+      {{ form.hidden_tag() }}
+      <div class="row g-3">
+        <div class="col-md-8">{{ form.name.label(class="form-label") }}{{ form.name(class="form-control") }}{% for e in form.name.errors %}<div class="invalid-feedback d-block">{{ e }}</div>{% endfor %}</div>
+        <div class="col-md-4">{{ form.team_code.label(class="form-label") }}{{ form.team_code(class="form-control") }}{% for e in form.team_code.errors %}<div class="invalid-feedback d-block">{{ e }}</div>{% endfor %}</div>
+        <div class="col-md-6">{{ form.phone.label(class="form-label") }}{{ form.phone(class="form-control") }}{% for e in form.phone.errors %}<div class="invalid-feedback d-block">{{ e }}</div>{% endfor %}</div>
+        <div class="col-md-6">{{ form.base_location.label(class="form-label") }}{{ form.base_location(class="form-control") }}</div>
+        <div class="col-md-6">{{ form.latitude.label(class="form-label") }}{{ form.latitude(class="form-control", step="0.000001") }}</div>
+        <div class="col-md-6">{{ form.longitude.label(class="form-label") }}{{ form.longitude(class="form-control", step="0.000001") }}</div>
+        <div class="col-md-4">{{ form.members_count.label(class="form-label") }}{{ form.members_count(class="form-control") }}</div>
+        <div class="col-md-4">{{ form.availability.label(class="form-label") }}{{ form.availability(class="form-select") }}</div>
+        {% if not team %}
+          <div class="col-md-4">{{ form.email.label(class="form-label") }}{{ form.email(class="form-control") }}{% for e in form.email.errors %}<div class="invalid-feedback d-block">{{ e }}</div>{% endfor %}</div>
+          <div class="col-md-6">{{ form.username.label(class="form-label") }}{{ form.username(class="form-control") }}{% for e in form.username.errors %}<div class="invalid-feedback d-block">{{ e }}</div>{% endfor %}</div>
+          <div class="col-md-6">{{ form.password.label(class="form-label") }}{{ form.password(class="form-control") }}{% for e in form.password.errors %}<div class="invalid-feedback d-block">{{ e }}</div>{% endfor %}</div>
+        {% endif %}
+        <div class="col-12">{{ form.notes.label(class="form-label") }}{{ form.notes(class="form-control", rows=2) }}</div>
+      </div>
+      <div class="d-flex gap-2 mt-4"><button class="btn btn-primary"><i class="fa-solid fa-floppy-disk me-1"></i>Save team</button><a href="{{ url_for('admin.teams') }}" class="btn btn-soft">Cancel</a></div>
+    </form>
+  </div></div>
+</div></div>
+{% endblock %}

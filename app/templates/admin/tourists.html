@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% from 'admin/_pagination.html' import render_pagination with context %}
+{% block title %}Registered Tourists{% endblock %}
+{% block page_title %}Registered Tourists{% endblock %}
+{% block page_subtitle %}{{ pagination.total }} tourist account(s) — location visible only with consent{% endblock %}
+{% block content %}
+<div class="table-toolbar">
+  <form method="GET" action="{{ url_for('admin.tourists') }}" role="search">
+    <input type="search" name="q" value="{{ q }}" class="form-control form-control-sm" placeholder="Search name, username, email or phone" aria-label="Search tourists">
+    <button class="btn btn-sm btn-primary"><i class="fa-solid fa-magnifying-glass me-1"></i>Search</button>
+    {% if q %}<a class="btn btn-sm btn-soft" href="{{ url_for('admin.tourists') }}">Reset</a>{% endif %}
+  </form>
+  <span class="small text-muted">Page {{ pagination.page }} of {{ pagination.pages or 1 }}</span>
+</div>
+<div class="card-soft">
+  <div class="card-header"><i class="fa-solid fa-users me-2 text-primary"></i>Tourist directory</div>
+  <div class="card-body p-0">
+    {% if tourists %}<div class="table-responsive"><table class="table-app">
+      <thead><tr><th>Tourist</th><th>Email</th><th>Phone</th><th>Location sharing</th><th>Alerts</th><th></th></tr></thead><tbody>
+      {% for t in tourists %}<tr>
+        <td><strong>{{ t.display_name }}</strong><br><span class="text-muted small">@{{ t.username }}</span></td>
+        <td>{{ t.email }}</td><td>{{ t.phone }}</td>
+        <td><span class="badge-soft {{ 'low' if t.location_sharing else 'neutral' }}">{{ 'Active' if t.location_sharing else 'Off' }}</span></td>
+        <td>{{ t.sos_alerts|length }}</td>
+        <td><a class="btn btn-sm btn-soft" href="{{ url_for('admin.tourist_detail', user_id=t.id) }}">View profile</a></td>
+      </tr>{% endfor %}
+      </tbody></table></div>
+    {% else %}<div class="p-4 text-muted">{% if q %}No tourists match this search.{% else %}No tourists registered yet.{% endif %}</div>{% endif %}
+  </div>
+  {{ render_pagination(pagination) }}
+</div>
+{% endblock %}

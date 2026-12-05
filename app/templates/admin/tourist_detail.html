@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% block title %}{{ tourist.display_name }}{% endblock %}
+{% block page_title %}Tourist Profile · {{ tourist.display_name }}{% endblock %}
+{% block page_subtitle %}Account: @{{ tourist.username }} · joined {{ tourist.created_at|datetime_short }}{% endblock %}
+{% block content %}
+<div class="row g-4">
+  <div class="col-lg-4">
+    <div class="card-soft mb-4"><div class="card-header"><i class="fa-solid fa-user me-2 text-primary"></i>Personal details</div><div class="card-body small">
+      <p><span class="text-muted">Full name</span><br><strong>{{ tourist.full_name }}</strong></p>
+      <p><span class="text-muted">Email</span><br><strong>{{ tourist.email }}</strong></p>
+      <p><span class="text-muted">Phone</span><br><strong>{{ tourist.phone }}</strong></p>
+      <p><span class="text-muted">Nationality / Blood group</span><br><strong>{{ tourist.nationality or '—' }} / {{ tourist.blood_group or '—' }}</strong></p>
+      <p><span class="text-muted">Medical notes</span><br><strong>{{ tourist.medical_notes or 'None provided' }}</strong></p>
+      <p class="mb-0"><span class="text-muted">Location consent</span><br><span class="badge-soft {{ 'low' if tourist.location_sharing else 'neutral' }}">{{ 'Enabled' if tourist.location_sharing else 'Disabled' }}</span></p>
+    </div></div>
+    <div class="card-soft"><div class="card-header"><i class="fa-solid fa-address-book me-2 text-primary"></i>Emergency contacts</div><div class="card-body p-0"><ul class="list-group list-group-flush small">
+      {% for c in tourist.emergency_contacts %}<li class="list-group-item"><strong>{{ c.name }}</strong> {% if c.is_primary %}<span class="badge-soft low">Primary</span>{% endif %}<div class="field-hint">{{ c.relationship }} · {{ c.phone }}</div></li>{% endfor %}
+      {% if not tourist.emergency_contacts %}<li class="list-group-item text-muted">No contacts configured.</li>{% endif %}
+    </ul></div></div>
+  </div>
+  <div class="col-lg-8">
+    <div class="card-soft mb-4"><div class="card-header"><i class="fa-solid fa-tower-broadcast me-2 text-danger"></i>Alert history</div><div class="card-body p-0">
+      {% if alerts %}<div class="table-responsive"><table class="table-app"><thead><tr><th>Incident</th><th>Time</th><th>Status</th><th></th></tr></thead><tbody>
+        {% for a in alerts %}<tr><td><strong class="mono-telemetry">{{ a.incident_id }}</strong></td><td>{{ a.reported_at|datetime_short }}</td><td><span class="badge-soft {{ a.status|lower|replace(' ', '-') }}">{{ a.status }}</span></td><td><a class="btn btn-sm btn-soft" href="{{ url_for('admin.incident_detail', alert_id=a.id) }}">Open</a></td></tr>{% endfor %}
+      </tbody></table></div>{% else %}<div class="p-3 text-muted small">No alerts.</div>{% endif %}
+    </div></div>
+    <div class="card-soft"><div class="card-header"><i class="fa-solid fa-route me-2 text-primary"></i>Location history ({{ history|length }})</div><div class="card-body p-0">
+      {% if history %}<div class="table-responsive"><table class="table-app"><thead><tr><th>Coordinates</th><th>Accuracy</th><th>Recorded</th><th>Source</th></tr></thead><tbody>
+        {% for h in history %}<tr><td class="small mono-telemetry">{{ '%.5f'|format(h.latitude) }}, {{ '%.5f'|format(h.longitude) }}</td><td>{{ '±' ~ h.accuracy|round|int ~ ' m' if h.accuracy else '—' }}</td><td>{{ h.recorded_at|timeago }}</td><td>{{ h.source }}</td></tr>{% endfor %}
+      </tbody></table></div>{% else %}<div class="p-3 text-muted small">No location history recorded.</div>{% endif %}
+    </div></div>
+  </div>
+</div>
+{% endblock %}

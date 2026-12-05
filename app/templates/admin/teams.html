@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block title %}Rescue Teams{% endblock %}
+{% block page_title %}Rescue Teams{% endblock %}
+{% block page_subtitle %}Create teams and manage their availability for incident assignment{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-end mb-3"><a class="btn btn-primary btn-sm" href="{{ url_for('admin.team_new') }}"><i class="fa-solid fa-plus me-1"></i>Add rescue team</a></div>
+<div class="card-soft"><div class="card-body p-0">
+  {% if teams %}<div class="table-responsive"><table class="table-app">
+    <thead><tr><th>Team</th><th>Contact</th><th>Base</th><th>Members</th><th>Active alerts</th><th>Availability</th><th></th></tr></thead><tbody>
+    {% for t in teams %}<tr>
+      <td><strong>{{ t.name }}</strong><div class="field-hint">{{ t.team_code }}</div></td>
+      <td class="small">{{ t.phone }}<br>{{ t.email }}</td>
+      <td>{{ t.base_location or '—' }}</td>
+      <td>{{ t.members_count }}</td>
+      <td>{{ t.active_alerts_count }}</td>
+      <td><span class="badge-soft {{ 'low' if t.availability == 'Available' else ('medium' if t.availability == 'Busy' else 'neutral') }}">{{ t.availability }}</span></td>
+      <td class="text-end">
+        <a class="btn btn-sm btn-soft" href="{{ url_for('admin.team_edit', team_id=t.id) }}"><i class="fa-solid fa-pen"></i></a>
+        <form class="d-inline" method="POST" action="{{ url_for('admin.team_availability', team_id=t.id) }}">{{ csrf_token() }}
+          <select name="availability" class="form-select form-select-sm d-inline-block" style="width:auto" onchange="this.form.submit()">
+            {% for option in ['Available', 'Busy', 'Offline'] %}<option {{ 'selected' if t.availability == option }}>{{ option }}</option>{% endfor %}
+          </select>
+        </form>
+      </td>
+    </tr>{% endfor %}
+    </tbody></table></div>
+  {% else %}<div class="p-4 text-muted small">No rescue teams yet. Create one to assign incidents.</div>{% endif %}
+</div></div>
+{% endblock %}

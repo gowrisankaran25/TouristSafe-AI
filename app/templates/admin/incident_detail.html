@@ -1,0 +1,113 @@
+{% extends "base.html" %}
+{% block title %}{{ alert.incident_id }}{% endblock %}
+{% block page_title %}Incident <span class="mono-telemetry">{{ alert.incident_id }}</span>{% endblock %}
+{% block page_subtitle %}Reported by {{ alert.tourist.display_name }} · {{ alert.reported_at|datetime_short }}{% endblock %}
+{% block content %}
+<div class="row g-4">
+  <div class="col-xl-8">
+    <div class="card-soft mb-4">
+      <div class="card-header d-flex justify-content-between"><span><i class="fa-solid fa-circle-info me-2 text-primary"></i>Incident overview</span><span class="badge-soft {{ alert.status|lower|replace(' ', '-') }}">{{ alert.status }}</span></div>
+      <div class="card-body">
+        <div class="row g-3 small">
+          <div class="col-md-6"><div class="text-muted">Tourist</div><strong>{{ alert.tourist.display_name }}</strong> · <a href="tel:{{ alert.tourist.phone }}">{{ alert.tourist.phone }}</a></div>
+          <div class="col-md-6"><div class="text-muted">Risk &amp; Triage</div><span class="badge-soft {{ alert.risk_category_at_alert|lower }}">{{ alert.risk_category_at_alert }}</span> <span class="badge-soft neutral">{{ alert.emergency_category }}</span> <span class="badge-soft {{ alert.severity_level|lower }}">{{ alert.severity_level }}</span> {% if alert.escalated %}<span class="badge-soft danger">Escalated L{{ alert.escalation_level }}</span>{% endif %}</div>
+          <div class="col-md-6"><div class="text-muted">Coordinates</div><strong class="mono-telemetry">{{ alert.latitude }}, {{ alert.longitude }}</strong> <span class="field-hint">(± {{ alert.accuracy|round|int if alert.accuracy else '?' }} m)</span></div>
+          <div class="col-md-6"><div class="text-muted">Assigned team</div><strong>{{ alert.rescue_team.name if alert.rescue_team else 'Not assigned' }}</strong></div>
+          <div class="col-12"><div class="text-muted">Tourist's note</div><strong>{{ alert.description or 'No additional description' }}</strong></div>
+          {% if alert.evidence_items %}
+          <div class="col-12">
+            <div class="text-muted mb-1">Uploaded Evidence ({{ alert.evidence_items|length }})</div>
+            {% for ev in alert.evidence_items %}
+              <span class="badge-soft neutral me-1">{{ ev.original_filename }} ({{ ev.evidence_type }})</span>
+            {% endfor %}
+          </div>
+          {% endif %}
+          {% if alert.resolution_notes %}<div class="col-12"><div class="text-muted">Resolution notes</div><strong>{{ alert.resolution_notes }}</strong></div>{% endif %}
+        </div>
+        <div class="mt-3 d-flex flex-wrap gap-2">
+          <form method="POST" action="{{ url_for('admin.acknowledge_incident', alert_id=alert.id) }}">{{ assign_form.hidden_tag() }}<button class="btn btn-outline-primary btn-sm" {{ 'disabled' if alert.status != 'Pending' }}><i class="fa-solid fa-check me-1"></i>Acknowledge</button></form>
+          <a href="{{ alert.map_url() }}" target="_blank" rel="noopener" class="btn btn-soft btn-sm"><i class="fa-solid fa-map me-1"></i>Open in OpenStreetMap</a>
+          <button class="btn btn-soft btn-sm" data-copy="{{ alert.incident_id }}"><i class="fa-regular fa-copy me-1"></i>Copy ID</button>
+        </div>
+      </div>
+    </div>
+    <div class="card-soft mb-4">
+      <div class="card-header d-flex justify-content-between align-items-center"><span><i class="fa-solid fa-map-location-dot me-2 text-primary"></i>Incident location &amp; nearby zones</span><button type="button" id="admDetailMapThemeBtn" class="btn btn-sm btn-soft"><i class="fa-solid fa-sun me-1"></i>Light Map</button></div>
+      <div class="card-body p-0"><div class="map-shell map-dark-tiles"><div id="map"></div><div class="map-legend"><span class="legend-dot" style="background:#16a34a"></span>Safe zone <span class="legend-dot ms-3" style="background:#dc2626"></span>Risk zone <span class="legend-dot ms-3" style="background:#2563eb"></span>Incident</div></div></div>
+    </div>
+    <div class="card-soft mb-4">
+      <div class="card-header"><i class="fa-solid fa-paper-plane me-2 text-info"></i>Notification Dispatch Log ({{ notifications|length }})</div>
+      <div class="card-body p-0"><ul class="list-group list-group-flush small">
+        {% for n in notifications %}
+          <li class="list-group-item d-flex justify-content-between align-items-start">
+            <div><strong>{{ n.channel|upper }}</strong> {{ '→ ' ~ n.recipient if n.recipient else '' }}<div class="field-hint">{{ n.provider_detail }}</div></div>
+            <span class="badge-soft {{ n.status|lower }}">{{ n.status }}</span>
+          </li>
+        {% endfor %}
+        {% if not notifications %}<li class="list-group-item text-muted">No notifications logged.</li>{% endif %}
+      </ul></div>
+    </div>
+    <div class="card-soft">
+      <div class="card-header"><i class="fa-solid fa-file-lines me-2 text-primary"></i>Incident report</div>
+      <div class="card-body">
+        <form method="POST" action="{{ url_for('admin.save_incident_report', alert_id=alert.id) }}">
+          {{ report_form.hidden_tag() }}
+          <div class="mb-3">{{ report_form.title.label(class="form-label") }}{{ report_form.title(class="form-control") }}</div>
+          <div class="mb-3">{{ report_form.summary.label(class="form-label") }}{{ report_form.summary(class="form-control", rows=3) }}</div>
+          <div class="mb-3">{{ report_form.findings.label(class="form-label") }}{{ report_form.findings(class="form-control", rows=3) }}</div>
+          <div class="mb-3">{{ report_form.status.label(class="form-label") }}{{ report_form.status(class="form-select") }}</div>
+          <div class="d-flex gap-2"><button class="btn btn-primary btn-sm"><i class="fa-solid fa-floppy-disk me-1"></i>Save report</button>
+          {% if report %}<a class="btn btn-soft btn-sm" href="{{ url_for('admin.print_report', alert_id=alert.id) }}" target="_blank"><i class="fa-solid fa-print me-1"></i>Print / PDF</a>{% endif %}</div>
+        </form>
+      </div>
+    </div>
+  </div>
+  <div class="col-xl-4">
+    <div class="card-soft mb-4">
+      <div class="card-header"><i class="fa-solid fa-people-arrows me-2 text-primary"></i>Assign rescue team</div>
+      <div class="card-body">
+        <form method="POST" action="{{ url_for('admin.assign_incident', alert_id=alert.id) }}">
+          {{ assign_form.hidden_tag() }}
+          <div class="mb-3">{{ assign_form.rescue_team_id.label(class="form-label") }}{{ assign_form.rescue_team_id(class="form-select") }}</div>
+          <button class="btn btn-primary w-100" {{ 'disabled' if alert.status == 'Resolved' }}>Assign team</button>
+        </form>
+      </div>
+    </div>
+    <div class="card-soft mb-4">
+      <div class="card-header"><i class="fa-solid fa-arrows-rotate me-2 text-primary"></i>Update status</div>
+      <div class="card-body">
+        <form method="POST" action="{{ url_for('admin.update_incident_status', alert_id=alert.id) }}">
+          {{ status_form.hidden_tag() }}
+          <div class="mb-3">{{ status_form.status.label(class="form-label") }}{{ status_form.status(class="form-select") }}</div>
+          <div class="mb-3">{{ status_form.resolution_notes.label(class="form-label") }}{{ status_form.resolution_notes(class="form-control", rows=3) }}</div>
+          <button class="btn btn-outline-primary w-100">Update status</button>
+        </form>
+      </div>
+    </div>
+    <div class="card-soft mb-4">
+      <div class="card-header"><i class="fa-solid fa-paper-plane me-2 text-info"></i>Notification Dispatch Log ({{ notifications|length }})</div>
+      <div class="card-body p-0"><ul class="list-group list-group-flush small">
+        {% for n in notifications %}
+          <li class="list-group-item d-flex justify-content-between align-items-start">
+            <div><strong>{{ n.channel|upper }}</strong> {{ '→ ' ~ n.recipient if n.recipient else '' }}<div class="field-hint">{{ n.provider_detail }}</div></div>
+            <span class="badge-soft {{ n.status|lower }}">{{ n.status }}</span>
+          </li>
+        {% endfor %}
+        {% if not notifications %}<li class="list-group-item text-muted">No notifications logged.</li>{% endif %}
+      </ul></div>
+    </div>
+    <div class="card-soft">
+      <div class="card-header"><i class="fa-solid fa-clock-rotate-left me-2 text-primary"></i>Audit trail</div>
+      <div class="card-body"><ul class="timeline mb-0">
+        {% for a in activity %}<li><strong>{{ a.action|replace('_', ' ') }}</strong><span>{{ a.created_at|datetime_short }} · {{ a.details }}</span></li>{% endfor %}
+        {% if not activity %}<li class="text-muted">No audit entries.</li>{% endif %}
+      </ul></div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>window.TOURISTSAFE_MAP = { lat: {{ alert.latitude }}, lng: {{ alert.longitude }}, accuracy: {{ alert.accuracy or 20 }} };</script>
+<script src="{{ url_for('static', filename='js/map.js') }}"></script>
+<script>window.TouristSafeUI?.bindMapThemeToggle('admDetailMapThemeBtn', '.map-shell');</script>
+{% endblock %}

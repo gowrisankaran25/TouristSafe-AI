@@ -1,0 +1,30 @@
+{% extends "auth/auth_base.html" %}
+{% block title %}Log in{% endblock %}
+{% block subtitle %}Welcome back — your safety network is ready{% endblock %}
+{% block auth_content %}
+<h4 class="mb-1">Log in to your account</h4>
+<p class="text-muted small mb-4">Use your tourist, administrator or rescue team credentials.</p>
+<form method="POST" novalidate>
+  {{ form.hidden_tag() }}
+  <div class="mb-3">
+    {{ form.identity.label(class="form-label") }}
+    {{ form.identity(class="form-control", placeholder="username or email", autocomplete="username") }}
+    {% for error in form.identity.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
+  </div>
+  <div class="mb-3">
+    <div class="d-flex justify-content-between">{{ form.password.label(class="form-label") }}</div>
+    <div class="input-group">
+      {{ form.password(class="form-control", id="loginPassword", placeholder="••••••••", autocomplete="current-password") }}
+      <button type="button" class="btn btn-soft" data-toggle-password="loginPassword" aria-label="Toggle password visibility"><i class="fa-regular fa-eye"></i></button>
+    </div>
+    {% for error in form.password.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
+  </div>
+  <div class="d-flex justify-content-between align-items-center mb-4">
+    <label class="small">{{ form.remember(class="form-check-input") }} {{ form.remember.label.text }}</label>
+    <a href="{{ url_for('auth.register') }}" class="small text-primary">Create account</a>
+  </div>
+  {{ form.submit(class="btn btn-primary w-100 py-2") }}
+</form>
+
+<div class="notice info mt-4"><i class="fa-solid fa-phone-volume"></i><span>For immediate danger in India, call <a href="tel:112"><strong>112</strong></a>. This app does not dispatch emergency services.</span></div>
+{% endblock %}

@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block title %}{{ 'Edit' if zone else 'Add' }} {{ kind }} zone{% endblock %}
+{% block page_title %}{{ 'Edit' if zone else 'Add' }} {{ kind|title }} Zone{% endblock %}
+{% block page_subtitle %}Include the data source and last verification date for transparency{% endblock %}
+{% block content %}
+<div class="row justify-content-center"><div class="col-lg-8">
+  <div class="card-soft"><div class="card-header"><i class="fa-solid fa-map-pin me-2 text-primary"></i>Zone information</div><div class="card-body">
+    <form method="POST" novalidate>
+      {{ form.hidden_tag() }}
+      <div class="row g-3">
+        <div class="col-md-8">{{ form.name.label(class="form-label") }}{{ form.name(class="form-control") }}{% for e in form.name.errors %}<div class="invalid-feedback d-block">{{ e }}</div>{% endfor %}</div>
+        <div class="col-md-4">{{ form.category.label(class="form-label") }}{{ form.category(class="form-control") }}</div>
+        <div class="col-12">{{ form.description.label(class="form-label") }}{{ form.description(class="form-control", rows=2) }}</div>
+        <div class="col-md-6">{{ form.latitude.label(class="form-label") }}{{ form.latitude(class="form-control", step="0.000001") }}{% for e in form.latitude.errors %}<div class="invalid-feedback d-block">{{ e }}</div>{% endfor %}</div>
+        <div class="col-md-6">{{ form.longitude.label(class="form-label") }}{{ form.longitude(class="form-control", step="0.000001") }}{% for e in form.longitude.errors %}<div class="invalid-feedback d-block">{{ e }}</div>{% endfor %}</div>
+        <div class="col-md-6">{{ form.radius_m.label(class="form-label") }}{{ form.radius_m(class="form-control") }}</div>
+        <div class="col-md-6">{{ form.address.label(class="form-label") }}{{ form.address(class="form-control") }}</div>
+        {% if kind == 'safe' %}
+          <div class="col-md-6">{{ form.contact_phone.label(class="form-label") }}{{ form.contact_phone(class="form-control") }}{% for e in form.contact_phone.errors %}<div class="invalid-feedback d-block">{{ e }}</div>{% endfor %}</div>
+          <div class="col-md-6">{{ form.opening_hours.label(class="form-label") }}{{ form.opening_hours(class="form-control") }}</div>
+        {% else %}
+          <div class="col-md-4">{{ form.risk_level.label(class="form-label") }}{{ form.risk_level(class="form-select") }}</div>
+          <div class="col-md-4">{{ form.incident_count.label(class="form-label") }}{{ form.incident_count(class="form-control") }}</div>
+          <div class="col-md-4">{{ form.verified_on.label(class="form-label") }}{{ form.verified_on(class="form-control", placeholder="YYYY-MM-DD") }}</div>
+          <div class="col-12">{{ form.advice.label(class="form-label") }}{{ form.advice(class="form-control", rows=2) }}</div>
+          <div class="col-12"><div class="form-check">{{ form.is_restricted(class="form-check-input") }} {{ form.is_restricted.label(class="form-check-label") }}</div></div>
+        {% endif %}
+        {% if kind == 'safe' %}<div class="col-md-6">{{ form.verified_on.label(class="form-label") }}{{ form.verified_on(class="form-control", placeholder="YYYY-MM-DD") }}</div>{% endif %}
+        <div class="col-md-6">{{ form.source.label(class="form-label") }}{{ form.source(class="form-control") }}<div class="field-hint">e.g. Municipal tourism department, verified 2026</div></div>
+        <div class="col-md-6 d-flex align-items-end"><div class="form-check mb-2">{{ form.is_active(class="form-check-input") }} {{ form.is_active.label(class="form-check-label") }}</div></div>
+      </div>
+      <div class="d-flex gap-2 mt-4"><button class="btn btn-primary"><i class="fa-solid fa-floppy-disk me-1"></i>Save zone</button><a href="{{ url_for('admin.zones') }}" class="btn btn-soft">Cancel</a></div>
+    </form>
+  </div></div>
+</div></div>
+{% endblock %}

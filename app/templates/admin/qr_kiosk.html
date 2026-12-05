@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block title %}QR Registration Kiosk{% endblock %}
+{% block page_title %}QR-Based Tourist Registration Kiosk{% endblock %}
+{% block page_subtitle %}Print or display at airports, hotels &amp; tourist desks for instant Safety ID onboarding{% endblock %}
+{% block content %}
+<div class="row justify-content-center">
+  <div class="col-lg-6">
+    <div class="card-soft text-center p-4">
+      <h4 class="mb-2">Scan to Register on TouristSafe AI</h4>
+      <p class="small text-muted mb-4">Hub Code: <code>{{ hub_code }}</code></p>
+      <div class="qr-box mx-auto mb-4" style="width:220px;height:220px">{{ qr_svg|safe }}</div>
+      <div class="input-group input-group-sm mb-3">
+        <input type="text" class="form-control" readonly value="{{ reg_url }}">
+        <button class="btn btn-primary" data-copy="{{ reg_url }}">Copy URL</button>
+      </div>
+      <form method="GET" class="d-flex gap-2 justify-content-center">
+        <input type="text" name="hub" class="form-control form-control-sm" style="max-width:220px" value="{{ hub_code }}" placeholder="Hub code">
+        <button class="btn btn-sm btn-soft">Generate Hub QR</button>
+        <button type="button" onclick="window.print()" class="btn btn-sm btn-outline-primary"><i class="fa-solid fa-print me-1"></i>Print Poster</button>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}

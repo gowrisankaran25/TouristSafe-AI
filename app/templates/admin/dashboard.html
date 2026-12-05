@@ -1,0 +1,88 @@
+{% extends "base.html" %}
+{% block title %}Admin Command Center{% endblock %}
+{% block page_title %}Operations Command Center{% endblock %}
+{% block page_subtitle %}Live GPS telemetry, emergency heatmaps, escalation SLA &amp; rescue dispatch{% endblock %}
+{% block content %}
+<div id="liveToastBox" class="mb-3" aria-live="polite"></div>
+<div class="row g-3 mb-4">
+  <div class="col-6 col-md-4 col-xl-2"><div class="stat-card"><div class="stat-icon blue"><i class="fa-solid fa-users"></i></div><div><div class="stat-label">Registered</div><div class="stat-value" data-count="{{ stats.tourists }}">{{ stats.tourists }}</div><div class="stat-sub">{{ stats.active_tourists }} active</div></div></div></div>
+  <div class="col-6 col-md-4 col-xl-2"><div class="stat-card"><div class="stat-icon red"><i class="fa-solid fa-tower-broadcast"></i></div><div><div class="stat-label">Active SOS</div><div class="stat-value" data-count="{{ stats.active }}">{{ stats.active }}</div><div class="stat-sub">{{ stats.pending }} pending</div></div></div></div>
+  <div class="col-6 col-md-4 col-xl-2"><div class="stat-card"><div class="stat-icon amber"><i class="fa-solid fa-fire"></i></div><div><div class="stat-label">Escalated</div><div class="stat-value" data-count="{{ stats.escalated }}">{{ stats.escalated }}</div><div class="stat-sub">{{ stats.alerts }} total</div></div></div></div>
+  <div class="col-6 col-md-4 col-xl-2"><div class="stat-card"><div class="stat-icon green"><i class="fa-solid fa-circle-check"></i></div><div><div class="stat-label">Resolved</div><div class="stat-value" data-count="{{ stats.resolved }}">{{ stats.resolved }}</div><div class="stat-sub">incidents closed</div></div></div></div>
+  <div class="col-6 col-md-4 col-xl-2"><div class="stat-card"><div class="stat-icon navy"><i class="fa-solid fa-truck-medical"></i></div><div><div class="stat-label">Rescue Teams</div><div class="stat-value" data-count="{{ stats.active_teams }}">{{ stats.active_teams }}</div><div class="stat-sub">{{ stats.available_teams }} available</div></div></div></div>
+  <div class="col-6 col-md-4 col-xl-2"><div class="stat-card"><div class="stat-icon blue"><i class="fa-solid fa-paper-plane"></i></div><div><div class="stat-label">Notif Sent</div><div class="stat-value" data-count="{{ notif_stats.by_status.Sent }}">{{ notif_stats.by_status.Sent }}</div><div class="stat-sub">{{ notif_stats.by_status.Skipped }} skipped</div></div></div></div>
+</div>
+
+<div class="row g-4">
+  <div class="col-xl-8">
+    <div class="card-soft mb-4">
+      <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <span><i class="fa-solid fa-map-location-dot me-2 text-info"></i>Live Consented Tourists &amp; Rescue Units</span>
+        <div class="d-flex flex-wrap align-items-center gap-2">
+          <button type="button" id="adminMapThemeBtn" class="btn btn-sm btn-soft"><i class="fa-solid fa-sun me-1"></i>Light Map</button>
+          <button type="button" id="toggleAdminHeatmapBtn" class="btn btn-sm btn-soft"><i class="fa-solid fa-fire me-1"></i>Emergency Heatmap</button>
+          <span class="badge-soft low"><span class="pulse-dot"></span><span id="liveCount">{{ live_tourists|length }}</span> sharing</span>
+        </div>
+      </div>
+      <div class="card-body p-0"><div class="map-shell map-dark-tiles"><div id="adminMap"></div></div></div>
+    </div>
+
+    <div class="card-soft">
+      <div class="card-header d-flex justify-content-between align-items-center">
+        <span><i class="fa-solid fa-triangle-exclamation me-2 text-danger"></i>Active &amp; Pending Emergencies</span>
+        <a href="{{ url_for('admin.incidents') }}" class="small">All incidents</a>
+      </div>
+      <div class="card-body p-0">
+        {% if active_alerts %}
+          <div class="table-responsive"><table class="table-app"><thead><tr><th>Incident</th><th>Tourist</th><th>Triage</th><th>Location</th><th>Status</th><th></th></tr></thead><tbody>
+          {% for a in active_alerts %}<tr>
+            <td><strong class="mono-telemetry">{{ a.incident_id }}</strong>{% if a.escalated %} <span class="badge-soft danger">L{{ a.escalation_level }}</span>{% endif %}<div class="field-hint">{{ a.reported_at|timeago }} · {{ a.trigger_source }}</div></td>
+            <td>{{ a.tourist.display_name }}</td>
+            <td><span class="badge-soft neutral">{{ a.emergency_category }}</span> <span class="badge-soft {{ a.severity_level|lower }}">{{ a.severity_level }}</span></td>
+            <td class="small mono-telemetry">{{ '%.4f'|format(a.latitude) }}, {{ '%.4f'|format(a.longitude) }}</td>
+            <td><span class="badge-soft {{ a.status|lower|replace(' ', '-') }}">{{ a.status }}</span></td>
+            <td><a href="{{ url_for('admin.incident_detail', alert_id=a.id) }}" class="btn btn-sm btn-primary">Respond</a></td>
+          </tr>{% endfor %}
+          </tbody></table></div>
+        {% else %}<div class="p-4 text-muted small">No active emergencies. Live monitoring continues.</div>{% endif %}
+      </div>
+    </div>
+  </div>
+
+  <div class="col-xl-4">
+    <div class="card-soft mb-4">
+      <div class="card-header"><i class="fa-solid fa-users-viewfinder me-2 text-info"></i>Live Sharing Tourists</div>
+      <div class="card-body p-0"><div class="table-responsive"><table class="table-app"><thead><tr><th>Tourist</th><th>Position</th><th>Updated</th></tr></thead><tbody id="liveTableBody">
+        {% for u in live_tourists %}<tr><td><strong>{{ u.display_name }}</strong><br><span class="text-muted small">@{{ u.username }}</span></td><td class="small mono-telemetry">{{ '%.4f'|format(u.last_latitude) }}, {{ '%.4f'|format(u.last_longitude) }}</td><td class="small">{{ u.last_location_at|timeago }}</td></tr>{% endfor %}
+      </tbody></table></div></div>
+    </div>
+
+    <div class="card-soft mb-4">
+      <div class="card-header"><i class="fa-solid fa-location-crosshairs me-2 text-danger"></i>High-Risk Zones &amp; Geofences</div>
+      <div class="card-body p-0"><ul class="list-group list-group-flush small">
+        {% for z in high_risk_zones %}
+          <li class="list-group-item"><strong>{{ z.name }}</strong> {% if z.is_restricted %}<span class="badge-soft danger">Restricted</span>{% endif %}<div class="field-hint">{{ z.incident_count }} incidents · {{ z.advice[:75] }}</div></li>
+        {% endfor %}
+        {% for g in recent_geofences %}
+          <li class="list-group-item text-warning"><strong>Geofence: {{ g.zone_name }}</strong><div class="field-hint">{{ g.zone_type }} · {{ g.created_at|timeago }}</div></li>
+        {% endfor %}
+      </ul></div>
+    </div>
+
+    <div class="card-soft">
+      <div class="card-header d-flex justify-content-between align-items-center">
+        <span><i class="fa-solid fa-clock-rotate-left me-2 text-info"></i>Security Audit Feed</span>
+        <a href="{{ url_for('admin.audit_logs') }}" class="small">View all</a>
+      </div>
+      <div class="card-body p-0"><ul class="list-group list-group-flush small">
+        {% for a in recent_activity %}<li class="list-group-item"><strong>{{ a.action|replace('_', ' ') }}</strong><div class="field-hint">{{ a.entity_type }} {{ a.entity_id }} · {{ a.created_at|timeago }}</div></li>{% endfor %}
+        {% if not recent_activity %}<li class="list-group-item text-muted">No activity yet.</li>{% endif %}
+      </ul></div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script src="{{ url_for('static', filename='js/admin-live.js') }}"></script>
+<script>window.TouristSafeUI?.bindMapThemeToggle('adminMapThemeBtn', '.map-shell');</script>
+{% endblock %}

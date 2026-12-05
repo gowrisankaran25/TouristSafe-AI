@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% block title %}Notifications{% endblock %}
+{% block page_title %}Notification Inbox{% endblock %}
+{% block page_subtitle %}Safety updates and delivery status for your alerts{% endblock %}
+{% block content %}
+<div class="card-soft">
+  <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
+    <span><i class="fa-solid fa-bell me-2 text-info"></i>{{ notifications|length }} recent notification(s)</span>
+    {% if notifications %}
+      <button type="button" id="markAllReadBtn" class="btn btn-sm btn-soft"><i class="fa-solid fa-check-double me-1"></i>Mark all as read</button>
+    {% endif %}
+  </div>
+  <div class="card-body p-0">
+    {% if notifications %}
+      <ul class="list-group list-group-flush" id="notifList">
+      {% for n in notifications %}
+        <li class="list-group-item p-3 {{ 'border-start border-info border-3' if not n.is_read }}">
+          <div class="d-flex justify-content-between gap-3">
+            <div><strong>{{ n.subject or 'TouristSafe AI notification' }}</strong>{% if not n.is_read %} <span class="badge-soft assigned ms-1">Unread</span>{% endif %}<div class="small mt-1">{{ n.message }}</div></div>
+            <div class="text-end"><span class="badge-soft {{ n.status|lower }}">{{ n.status }}</span><div class="field-hint mt-1">{{ n.created_at|datetime_short }}</div></div>
+          </div>
+          <div class="field-hint mt-2">{{ n.channel|upper }} {{ '· ' ~ n.recipient if n.recipient else '' }} · {{ n.provider_detail }}</div>
+        </li>
+      {% endfor %}
+      </ul>
+    {% else %}<div class="p-5 text-center text-muted">No notifications yet.</div>{% endif %}
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+document.getElementById('markAllReadBtn')?.addEventListener('click', async function () {
+  this.disabled = true;
+  const resp = await fetch('/api/notifications/mark-read', { method: 'POST', credentials: 'same-origin' });
+  if (resp.ok) {
+    document.querySelectorAll('#notifList .border-info').forEach(el => el.classList.remove('border-start', 'border-info', 'border-3'));
+    document.querySelectorAll('#notifList .badge-soft.assigned').forEach(el => el.remove());
+    document.querySelectorAll('.bell-badge, .sidebar .badge').forEach(el => el.remove());
+    window.TouristSafeUI?.toast('All notifications marked as read.', 'success');
+  } else {
+    this.disabled = false;
+  }
+});
+</script>
+{% endblock %}

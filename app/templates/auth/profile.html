@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+{% block title %}My Profile{% endblock %}
+{% block page_title %}My Profile{% endblock %}
+{% block page_subtitle %}Manage your personal and medical details securely{% endblock %}
+{% block content %}
+<div class="row g-4">
+  <div class="col-lg-7">
+    <div class="card-soft">
+      <div class="card-header"><i class="fa-solid fa-user-gear me-2 text-primary"></i>Personal information</div>
+      <div class="card-body">
+        <form method="POST" novalidate>
+          {{ form.hidden_tag() }}
+          <input type="hidden" name="profile_submit" value="1">
+          <div class="row g-3">
+            <div class="col-md-6">{{ form.username.label(class="form-label") }}{{ form.username(class="form-control") }}{% for e in form.username.errors %}<div class="invalid-feedback d-block">{{ e }}</div>{% endfor %}</div>
+            <div class="col-md-6">{{ form.email.label(class="form-label") }}{{ form.email(class="form-control") }}{% for e in form.email.errors %}<div class="invalid-feedback d-block">{{ e }}</div>{% endfor %}</div>
+            <div class="col-md-6">{{ form.full_name.label(class="form-label") }}{{ form.full_name(class="form-control") }}{% for e in form.full_name.errors %}<div class="invalid-feedback d-block">{{ e }}</div>{% endfor %}</div>
+            <div class="col-md-6">{{ form.phone.label(class="form-label") }}{{ form.phone(class="form-control") }}{% for e in form.phone.errors %}<div class="invalid-feedback d-block">{{ e }}</div>{% endfor %}</div>
+            <div class="col-md-6">{{ form.nationality.label(class="form-label") }}{{ form.nationality(class="form-control") }}</div>
+            <div class="col-md-6">{{ form.blood_group.label(class="form-label") }}{{ form.blood_group(class="form-select") }}</div>
+            <div class="col-12">{{ form.address.label(class="form-label") }}{{ form.address(class="form-control") }}</div>
+            <div class="col-md-6">{{ form.preferred_language.label(class="form-label") }}{{ form.preferred_language(class="form-select") }}</div>
+            <div class="col-md-6"><div class="small text-muted mb-2">Account role</div><span class="badge-soft neutral">{{ current_user.role|capitalize }}</span></div>
+            <div class="col-12">{{ form.medical_notes.label(class="form-label") }}{{ form.medical_notes(class="form-control", rows=3) }}<div class="field-hint">Visible only to you and authorised administrators during an incident.</div></div>
+          </div>
+          <button class="btn btn-primary mt-4"><i class="fa-solid fa-floppy-disk me-2"></i>Save profile</button>
+        </form>
+      </div>
+    </div>
+  </div>
+  <div class="col-lg-5">
+    <div class="card-soft mb-4">
+      <div class="card-header"><i class="fa-solid fa-key me-2 text-primary"></i>Change password</div>
+      <div class="card-body">
+        <form method="POST" novalidate>
+          {{ password_form.hidden_tag() }}
+          <input type="hidden" name="password_submit" value="1">
+          <div class="mb-3">{{ password_form.current_password.label(class="form-label") }}{{ password_form.current_password(class="form-control") }}{% for e in password_form.current_password.errors %}<div class="invalid-feedback d-block">{{ e }}</div>{% endfor %}</div>
+          <div class="mb-3">{{ password_form.new_password.label(class="form-label") }}{{ password_form.new_password(class="form-control") }}{% for e in password_form.new_password.errors %}<div class="invalid-feedback d-block">{{ e }}</div>{% endfor %}</div>
+          <div class="mb-3">{{ password_form.confirm_password.label(class="form-label") }}{{ password_form.confirm_password(class="form-control") }}{% for e in password_form.confirm_password.errors %}<div class="invalid-feedback d-block">{{ e }}</div>{% endfor %}</div>
+          <button class="btn btn-outline-primary w-100">Update password</button>
+        </form>
+      </div>
+    </div>
+    <div class="card-soft mb-4">
+      <div class="card-header"><i class="fa-solid fa-key me-2 text-info"></i>API Authentication Token</div>
+      <div class="card-body small">
+        <p class="text-muted">Use a personal Bearer token for mobile or automated REST API calls (<code>Authorization: Bearer &lt;token&gt;</code>).</p>
+        <div class="mb-3">Active token prefix: <code>{{ current_user.api_token_prefix ~ '…' if current_user.api_token_prefix else 'None issued' }}</code></div>
+        <form method="POST" action="{{ url_for('auth.manage_api_token') }}" class="d-flex gap-2">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button class="btn btn-primary btn-sm" name="action" value="generate"><i class="fa-solid fa-wand-magic-sparkles me-1"></i>{{ 'Rotate Token' if current_user.api_token_prefix else 'Generate Token' }}</button>
+          {% if current_user.api_token_prefix %}
+            <button class="btn btn-outline-danger btn-sm" name="action" value="revoke"><i class="fa-solid fa-ban me-1"></i>Revoke</button>
+          {% endif %}
+        </form>
+      </div>
+    </div>
+    <div class="card-soft">
+      <div class="card-header"><i class="fa-solid fa-shield-halved me-2 text-primary"></i>Privacy &amp; security</div>
+      <div class="card-body small text-muted">
+        <p><span class="pulse-dot {{ '' if current_user.location_sharing else 'off' }}"></span> Location sharing is <strong>{{ 'ON' if current_user.location_sharing else 'OFF' }}</strong>.</p>
+        <p>Passwords are stored using salted scrypt hashes. All state-changing forms use CSRF protection. Sensitive emergency actions are recorded in an audit trail.</p>
+        <p class="mb-0">Your emergency contact details are never shown to other tourists.</p>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

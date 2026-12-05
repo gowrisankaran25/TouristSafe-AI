@@ -1,0 +1,103 @@
+{% extends "base.html" %}
+{% block title %}Rescue Operations Dashboard{% endblock %}
+{% block page_title %}Rescue Response Command{% endblock %}
+{% block page_subtitle %}{{ team.name if team else 'No team assigned' }} · {{ team.team_code if team else '—' }}{% endblock %}
+{% block content %}
+<div class="row g-3 mb-4">
+  <div class="col-md-3"><div class="stat-card"><div class="stat-icon red"><i class="fa-solid fa-triangle-exclamation"></i></div><div><div class="stat-label">Assigned / Active</div><div class="stat-value" data-count="{{ alerts|length }}">{{ alerts|length }}</div></div></div></div>
+  <div class="col-md-3"><div class="stat-card"><div class="stat-icon green"><i class="fa-solid fa-circle-check"></i></div><div><div class="stat-label">Resolved by Team</div><div class="stat-value" data-count="{{ resolved_count }}">{{ resolved_count }}</div></div></div></div>
+  <div class="col-md-3"><div class="stat-card"><div class="stat-icon blue"><i class="fa-solid fa-circle-dot"></i></div><div><div class="stat-label">Availability</div><div class="stat-value" style="font-size:20px">{{ team.availability if team else '—' }}</div></div></div></div>
+  <div class="col-md-3"><div class="stat-card"><div class="stat-icon amber"><i class="fa-solid fa-satellite-dish"></i></div><div><div class="stat-label">Team Live GPS</div><button type="button" id="broadcastRescueGpsBtn" class="btn btn-sm btn-primary mt-1">Share Unit GPS</button><div id="rescueGpsStatus" class="field-hint mt-1" aria-live="polite">{{ 'Active' if team and team.last_location_at else 'Standby' }}</div></div></div></div>
+</div>
+
+<div class="card-soft">
+  <div class="card-header"><i class="fa-solid fa-tower-broadcast me-2 text-danger"></i>Assigned Emergency Requests</div>
+  <div class="card-body p-0">
+    {% if alerts %}<div class="table-responsive"><table class="table-app"><thead><tr><th>Incident</th><th>Tourist</th><th>Triage</th><th>Assignment</th><th>Status</th><th>Actions</th></tr></thead><tbody>
+      {% for a in alerts %}
+        {% set asg = assignments.get(a.id) %}
+        <tr>
+          <td><strong class="mono-telemetry">{{ a.incident_id }}</strong>{% if a.escalated %} <span class="badge-soft danger">Escalated</span>{% endif %}<div class="field-hint">{{ a.description or 'No description' }}</div></td>
+          <td>{{ a.tourist.display_name }}<div class="field-hint"><a href="tel:{{ a.tourist.phone }}">{{ a.tourist.phone }}</a></div></td>
+          <td><span class="badge-soft neutral">{{ a.emergency_category }}</span> <span class="badge-soft {{ a.severity_level|lower }}">{{ a.severity_level }}</span></td>
+          <td><span class="badge-soft assigned">{{ asg.status if asg else 'Assigned' }}</span>{% if asg and asg.eta_minutes %}<div class="field-hint">~{{ asg.eta_minutes }} min · {{ asg.distance_km }} km</div>{% endif %}</td>
+          <td><span class="badge-soft {{ a.status|lower|replace(' ', '-') }}">{{ a.status }}</span></td>
+          <td>
+            <div class="d-flex flex-wrap gap-1">
+              {% if not asg or asg.status == 'Offered' %}
+                <form method="POST" action="{{ url_for('rescue.respond_assignment', alert_id=a.id) }}" class="d-inline">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                  <button class="btn btn-sm btn-success" name="decision" value="accept">Accept</button>
+                </form>
+                <button type="button" class="btn btn-sm btn-outline-danger reject-modal-btn" data-action="{{ url_for('rescue.respond_assignment', alert_id=a.id) }}" data-incident="{{ a.incident_id }}">Reject</button>
+              {% endif %}
+              <a class="btn btn-sm btn-primary" href="{{ url_for('rescue.incident_detail', alert_id=a.id) }}">Open</a>
+            </div>
+          </td>
+        </tr>
+      {% endfor %}
+    </tbody></table></div>
+    {% else %}<div class="p-5 text-center text-muted"><i class="fa-solid fa-shield-heart fa-2x mb-3 d-block"></i>No active incidents assigned to your team.</div>{% endif %}
+  </div>
+</div>
+<div class="notice info mt-4"><i class="fa-solid fa-circle-info"></i><span>For immediate life-threatening emergencies, advise the tourist to call <a href="tel:112"><strong>112</strong></a>. This dashboard supports operational coordination.</span></div>
+
+<div class="modal fade modal-glass" id="rescueRejectModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <form method="POST" id="rescueRejectForm" class="modal-content">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <input type="hidden" name="decision" value="reject">
+      <div class="modal-header">
+        <h5 class="modal-title"><i class="fa-solid fa-circle-xmark text-danger me-2"></i>Decline Assignment <span id="rejectIncidentLabel" class="mono-telemetry"></span></h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <div class="modal-body small">
+        <label class="form-label" for="rejectReasonInput">Reason for declining (sent to Command Admin)</label>
+        <select id="rejectPresetSelect" class="form-select form-select-sm mb-2">
+          <option value="">Choose preset reason…</option>
+          <option value="Engaged on another emergency call">Engaged on another emergency call</option>
+          <option value="Vehicle or equipment issue">Vehicle or equipment issue</option>
+          <option value="Out of immediate coverage range">Out of immediate coverage range</option>
+        </select>
+        <input type="text" name="reason" id="rejectReasonInput" class="form-control form-control-sm" placeholder="Or enter specific reason" required>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-sm btn-soft" data-bs-dismiss="modal">Cancel</button>
+        <button type="submit" class="btn btn-sm btn-danger">Return to Dispatch</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+document.getElementById('broadcastRescueGpsBtn')?.addEventListener('click', () => {
+  const st = document.getElementById('rescueGpsStatus');
+  if (!navigator.geolocation) { st.textContent = 'Geolocation unavailable'; return; }
+  st.textContent = 'Acquiring GPS…';
+  navigator.geolocation.getCurrentPosition(async (pos) => {
+    const r = await fetch('/api/rescue/location', {
+      method: 'POST', credentials: 'same-origin', headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({ latitude: pos.coords.latitude, longitude: pos.coords.longitude })
+    });
+    const d = await r.json();
+    st.textContent = r.ok ? `Sent ${d.lat.toFixed(4)}, ${d.lng.toFixed(4)}` : (d.error || 'Failed');
+  }, () => { st.textContent = 'Location access denied'; }, { enableHighAccuracy: true });
+});
+
+const rejectModalEl = document.getElementById('rescueRejectModal');
+const rejectForm = document.getElementById('rescueRejectForm');
+const rejectPreset = document.getElementById('rejectPresetSelect');
+const rejectReason = document.getElementById('rejectReasonInput');
+rejectPreset?.addEventListener('change', () => { if (rejectPreset.value) rejectReason.value = rejectPreset.value; });
+document.querySelectorAll('.reject-modal-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    rejectForm.action = btn.dataset.action;
+    document.getElementById('rejectIncidentLabel').textContent = btn.dataset.incident;
+    rejectPreset.value = '';
+    rejectReason.value = '';
+    bootstrap.Modal.getOrCreateInstance(rejectModalEl).show();
+  });
+});
+</script>
+{% endblock %}

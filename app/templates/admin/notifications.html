@@ -1,0 +1,61 @@
+{% extends "base.html" %}
+{% from 'admin/_pagination.html' import render_pagination with context %}
+{% block title %}Notification Logs{% endblock %}
+{% block page_title %}Notification Gateway &amp; Delivery Logs{% endblock %}
+{% block page_subtitle %}In-App, Email (SMTP), SMS Gateway &amp; Firebase Push delivery tracking with retries{% endblock %}
+{% block content %}
+<div class="row g-3 mb-4">
+  <div class="col-md-3"><div class="stat-card"><div class="stat-icon green"><i class="fa-solid fa-check"></i></div><div><div class="stat-label">Sent</div><div class="stat-value">{{ stats.by_status.Sent }}</div></div></div></div>
+  <div class="col-md-3"><div class="stat-card"><div class="stat-icon amber"><i class="fa-solid fa-forward"></i></div><div><div class="stat-label">Skipped (Unconfigured)</div><div class="stat-value">{{ stats.by_status.Skipped }}</div></div></div></div>
+  <div class="col-md-3"><div class="stat-card"><div class="stat-icon red"><i class="fa-solid fa-xmark"></i></div><div><div class="stat-label">Failed</div><div class="stat-value">{{ stats.by_status.Failed }}</div></div></div></div>
+  <div class="col-md-3"><div class="stat-card"><div class="stat-icon blue"><i class="fa-solid fa-sliders"></i></div><div><div class="stat-label">Providers Active</div><div class="stat-sub">Email: {{ 'ON' if stats.email_configured else 'OFF' }} · SMS: {{ 'ON' if stats.sms_configured else 'OFF' }} · FCM: {{ 'ON' if stats.fcm_configured else 'OFF' }}</div></div></div></div>
+</div>
+
+<div class="table-toolbar">
+  <form method="GET" action="{{ url_for('admin.notifications_log') }}" role="search">
+    <select name="channel" class="form-select form-select-sm" aria-label="Filter by channel">
+      <option value="">All Channels</option>
+      {% for channel in ['in_app', 'email', 'sms', 'push'] %}
+      <option value="{{ channel }}" {{ 'selected' if channel_filter == channel }}>{{ channel }}</option>
+      {% endfor %}
+    </select>
+    <select name="status" class="form-select form-select-sm" aria-label="Filter by status">
+      <option value="">All Statuses</option>
+      {% for status in ['Sent', 'Queued', 'Failed', 'Skipped'] %}
+      <option value="{{ status }}" {{ 'selected' if status_filter == status }}>{{ status }}</option>
+      {% endfor %}
+    </select>
+    <input type="search" name="q" value="{{ q }}" class="form-control form-control-sm" placeholder="Search recipient, subject or provider" aria-label="Search notifications">
+    <button class="btn btn-sm btn-primary"><i class="fa-solid fa-magnifying-glass me-1"></i>Filter</button>
+    {% if q or channel_filter or status_filter %}<a class="btn btn-sm btn-soft" href="{{ url_for('admin.notifications_log') }}">Reset</a>{% endif %}
+  </form>
+  <form method="POST" action="{{ url_for('admin.retry_notifications') }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <button class="btn btn-sm btn-primary"><i class="fa-solid fa-rotate me-1"></i>Retry Failed Deliveries</button>
+  </form>
+</div>
+
+<div class="card-soft">
+  <div class="card-body p-0">
+    {% if notifications %}
+    <div class="table-responsive"><table class="table-app">
+      <thead><tr><th>Channel</th><th>Recipient</th><th>Subject</th><th>Status</th><th>Retries</th><th>Provider Detail</th><th>Time</th></tr></thead>
+      <tbody>
+      {% for n in notifications %}
+        <tr>
+          <td><span class="badge-soft neutral">{{ n.channel }}</span></td>
+          <td class="small">{{ n.recipient or ('User #' ~ n.user_id) }}</td>
+          <td class="small"><strong>{{ n.subject }}</strong></td>
+          <td><span class="badge-soft {{ n.status|lower }}">{{ n.status }}</span></td>
+          <td>{{ n.retry_count }}/{{ n.max_retries }}</td>
+          <td class="small text-muted">{{ n.provider_detail }}</td>
+          <td class="small">{{ n.created_at|datetime_short }}</td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table></div>
+    {% else %}<div class="p-4 text-muted small">No notifications match this filter.</div>{% endif %}
+  </div>
+  {{ render_pagination(pagination) }}
+</div>
+{% endblock %}

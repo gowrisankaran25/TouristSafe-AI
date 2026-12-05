@@ -1,0 +1,109 @@
+{% extends "base.html" %}
+{% block title %}Digital Safety ID &amp; Medical Card{% endblock %}
+{% block page_title %}Digital Tourist Safety ID{% endblock %}
+{% block page_subtitle %}Scannable QR Safety ID, Emergency Medical Card &amp; Family Location Sharing{% endblock %}
+{% block content %}
+<div class="row g-4">
+  <div class="col-xl-6">
+    <div class="safety-id-card mb-4">
+      <div class="d-flex flex-wrap justify-content-between align-items-start gap-3">
+        <div>
+          <span class="badge-soft assigned mb-2"><i class="fa-solid fa-shield-halved me-1"></i>VERIFIED DIGITAL SAFETY ID</span>
+          <h3 class="text-white mb-1">{{ current_user.display_name }}</h3>
+          <div class="text-info fw-bold mb-2">{{ profile.digital_safety_id }}</div>
+          <div class="small text-light opacity-75">
+            <div><i class="fa-solid fa-phone me-2"></i>{{ current_user.phone or 'Not set' }}</div>
+            <div><i class="fa-solid fa-globe me-2"></i>{{ profile.home_country or current_user.nationality or 'Nationality not set' }}</div>
+            <div><i class="fa-solid fa-droplet me-2 text-danger"></i>Blood Group: <strong>{{ current_user.blood_group or 'Unknown' }}</strong></div>
+            {% if profile.women_safety_mode %}<div class="mt-1"><span class="badge-soft medium">Women Safety Mode Active</span></div>{% endif %}
+            {% if profile.solo_traveler_mode %}<div class="mt-1"><span class="badge-soft assigned">Solo Traveller Mode Active</span></div>{% endif %}
+          </div>
+        </div>
+        <div class="qr-box">
+          {{ qr_svg|safe }}
+        </div>
+      </div>
+      <hr class="my-3">
+      <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 small">
+        <span class="text-light opacity-75">Primary ICE Contact: <strong>{{ contacts[0].name ~ ' (' ~ contacts[0].phone ~ ')' if contacts else 'None configured' }}</strong></span>
+        <button class="btn btn-sm btn-soft" onclick="window.print()"><i class="fa-solid fa-print me-1"></i>Print ID</button>
+      </div>
+    </div>
+
+    <div class="card-soft mb-4">
+      <div class="card-header"><i class="fa-solid fa-people-roof me-2 text-info"></i>Family Location Sharing</div>
+      <div class="card-body small">
+        <p class="text-muted">Share this read-only tracking link with trusted family members. It ONLY displays your coordinates while BOTH <strong>GPS Consent</strong> and <strong>Family Sharing</strong> are turned ON.</p>
+        <div class="input-group mb-3">
+          <input type="text" class="form-control form-control-sm" readonly value="{{ family_url }}">
+          <button class="btn btn-sm btn-primary" data-copy="{{ family_url }}"><i class="fa-regular fa-copy me-1"></i>Copy Link</button>
+        </div>
+        <div class="d-flex justify-content-between align-items-center">
+          <span>Family Share Status: <strong class="{{ 'text-success' if profile.family_share_enabled else 'text-muted' }}">{{ 'Enabled' if profile.family_share_enabled else 'Disabled' }}</strong></span>
+          <a href="{{ family_url }}" target="_blank" class="btn btn-sm btn-soft">Preview Link</a>
+        </div>
+      </div>
+    </div>
+
+    <div class="card-soft">
+      <div class="card-header"><i class="fa-solid fa-qrcode me-2 text-info"></i>QR Companion Registration Invite</div>
+      <div class="card-body d-flex align-items-center gap-3 small">
+        <div class="qr-box" style="width:110px;height:110px;flex:0 0 auto">{{ reg_qr_svg|safe }}</div>
+        <div>
+          <strong>Scan to register travel companions</strong>
+          <p class="text-muted mb-2">New tourists scanning this QR code are linked via reference <code>{{ profile.digital_safety_id }}</code>.</p>
+          <button class="btn btn-sm btn-soft" data-copy="{{ reg_url }}"><i class="fa-regular fa-copy me-1"></i>Copy Invite URL</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-xl-6">
+    <div class="card-soft">
+      <div class="card-header"><i class="fa-solid fa-notes-medical me-2 text-danger"></i>Emergency Medical Information Card</div>
+      <div class="card-body">
+        <p class="small text-muted">Shared only with authorised Rescue Teams and Administrators during an active SOS alert.</p>
+        <form method="POST" action="{{ url_for('tourist.update_medical_card') }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <div class="row g-3">
+            <div class="col-md-4">
+              <label class="form-label">Blood Group</label>
+              <select name="blood_group" class="form-select">
+                {% for bg in ['', 'A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'] %}
+                  <option value="{{ bg }}" {{ 'selected' if current_user.blood_group == bg }}>{{ bg or 'Unknown' }}</option>
+                {% endfor %}
+              </select>
+            </div>
+            <div class="col-md-4">
+              <label class="form-label">Home Country</label>
+              <input type="text" name="home_country" class="form-control" value="{{ profile.home_country or current_user.nationality }}">
+            </div>
+            <div class="col-md-4">
+              <label class="form-label">Passport / ID Hint (last 4)</label>
+              <input type="text" name="passport_hint" class="form-control" value="{{ profile.passport_hint }}" placeholder="e.g. ****4821">
+            </div>
+            <div class="col-12">
+              <label class="form-label">Allergies</label>
+              <input type="text" name="allergies" class="form-control" value="{{ profile.allergies }}" placeholder="e.g. Penicillin, peanuts">
+            </div>
+            <div class="col-12">
+              <label class="form-label">Current Medications</label>
+              <input type="text" name="medications" class="form-control" value="{{ profile.medications }}" placeholder="e.g. Inhaler, insulin">
+            </div>
+            <div class="col-12">
+              <label class="form-label">Critical Medical Conditions</label>
+              <textarea name="emergency_conditions" class="form-control" rows="2" placeholder="e.g. Asthma, Type-1 Diabetes">{{ profile.emergency_conditions }}</textarea>
+            </div>
+            <div class="col-12">
+              <label class="form-label">Medical Notes &amp; Travel Insurance</label>
+              <input type="text" name="insurance_info" class="form-control mb-2" value="{{ profile.insurance_info }}" placeholder="Insurer &amp; Policy Ref">
+              <textarea name="medical_notes" class="form-control" rows="2">{{ current_user.medical_notes }}</textarea>
+            </div>
+          </div>
+          <button class="btn btn-primary mt-3"><i class="fa-solid fa-floppy-disk me-1"></i>Save Medical Card</button>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

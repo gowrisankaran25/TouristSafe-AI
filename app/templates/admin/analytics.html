@@ -1,0 +1,164 @@
+{% extends "base.html" %}
+{% block title %}AI &amp; Operations Analytics{% endblock %}
+{% block page_title %}AI, Rescue &amp; Incident Analytics{% endblock %}
+{% block page_subtitle %}Monthly &amp; yearly trends, AI prediction analytics, rescue team performance &amp; notification telemetry{% endblock %}
+{% block content %}
+<div class="row g-3 mb-4">
+  <div class="col-6 col-md-4 col-xl-2"><div class="stat-card"><div class="stat-icon blue"><i class="fa-solid fa-users"></i></div><div><div class="stat-label">Tourists</div><div class="stat-value">{{ stats.tourists }}</div></div></div></div>
+  <div class="col-6 col-md-4 col-xl-2"><div class="stat-card"><div class="stat-icon navy"><i class="fa-solid fa-tower-broadcast"></i></div><div><div class="stat-label">Total Alerts</div><div class="stat-value">{{ stats.alerts }}</div></div></div></div>
+  <div class="col-6 col-md-4 col-xl-2"><div class="stat-card"><div class="stat-icon red"><i class="fa-solid fa-fire"></i></div><div><div class="stat-label">Active</div><div class="stat-value">{{ stats.active }}</div></div></div></div>
+  <div class="col-6 col-md-4 col-xl-2"><div class="stat-card"><div class="stat-icon green"><i class="fa-solid fa-circle-check"></i></div><div><div class="stat-label">Resolved</div><div class="stat-value">{{ stats.resolved }}</div></div></div></div>
+  <div class="col-6 col-md-4 col-xl-2"><div class="stat-card"><div class="stat-icon amber"><i class="fa-solid fa-stopwatch"></i></div><div><div class="stat-label">Avg Ack (min)</div><div class="stat-value">{{ stats.avg_response_minutes }}</div></div></div></div>
+  <div class="col-6 col-md-4 col-xl-2"><div class="stat-card"><div class="stat-icon blue"><i class="fa-solid fa-brain"></i></div><div><div class="stat-label">AI Runs</div><div class="stat-value">{{ stats.ai_predictions }}</div></div></div></div>
+</div>
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-4">
+  <div class="small text-muted">Data Origin Mix: <code>{{ ai_origin_counts }}</code></div>
+  <div class="d-flex flex-wrap gap-2">
+    <a href="{{ url_for('admin.export_analytics_csv') }}" class="btn btn-sm btn-outline-primary"><i class="fa-solid fa-file-csv me-1"></i>Export CSV Report</a>
+    <button onclick="window.print()" class="btn btn-sm btn-soft"><i class="fa-solid fa-print me-1"></i>Print Report</button>
+  </div>
+</div>
+
+<div class="row g-4 mb-4">
+  <div class="col-xl-8"><div class="card-soft h-100"><div class="card-header"><i class="fa-solid fa-chart-line me-2 text-info"></i>Monthly Emergency Trend</div><div class="card-body"><canvas id="monthlyChart" height="110"></canvas></div></div></div>
+  <div class="col-xl-4"><div class="card-soft h-100"><div class="card-header"><i class="fa-solid fa-chart-pie me-2 text-info"></i>Incident Status Distribution</div><div class="card-body"><canvas id="statusChart" height="220"></canvas></div></div></div>
+  <div class="col-xl-4"><div class="card-soft h-100"><div class="card-header"><i class="fa-solid fa-chart-bar me-2 text-info"></i>Yearly Alert Totals</div><div class="card-body"><canvas id="yearlyChart" height="200"></canvas></div></div></div>
+  <div class="col-xl-4"><div class="card-soft h-100"><div class="card-header"><i class="fa-solid fa-microchip me-2 text-info"></i>AI Prediction Module Usage</div><div class="card-body"><canvas id="aiTypeChart" height="200"></canvas></div></div></div>
+  <div class="col-xl-4"><div class="card-soft h-100"><div class="card-header"><i class="fa-solid fa-paper-plane me-2 text-info"></i>Notification Delivery Stats</div><div class="card-body"><canvas id="notifChart" height="200"></canvas></div></div></div>
+  <div class="col-xl-6"><div class="card-soft h-100"><div class="card-header"><i class="fa-solid fa-tags me-2 text-info"></i>Emergency Category Breakdown</div><div class="card-body"><canvas id="categoryChart" height="160"></canvas></div></div></div>
+  <div class="col-xl-6"><div class="card-soft h-100"><div class="card-header"><i class="fa-solid fa-shield-halved me-2 text-warning"></i>Risk Level at Alert Time</div><div class="card-body"><canvas id="riskAtAlertChart" height="160"></canvas></div></div></div>
+</div>
+
+<div class="row g-4 mb-4">
+  <div class="col-xl-7">
+    <div class="card-soft h-100">
+      <div class="card-header"><i class="fa-solid fa-truck-medical me-2 text-info"></i>Rescue Team Performance</div>
+      <div class="card-body p-0">
+        <div class="table-responsive"><table class="table-app">
+          <thead><tr><th>Team</th><th>Availability</th><th>Assigned</th><th>Resolved</th><th>Rejected</th><th>Avg Resolution</th></tr></thead>
+          <tbody>
+          {% for tp in team_perf %}
+            <tr>
+              <td><strong>{{ tp.team.name }}</strong><div class="field-hint">{{ tp.team.team_code }}</div></td>
+              <td><span class="badge-soft {{ tp.team.availability|lower }}">{{ tp.team.availability }}</span></td>
+              <td>{{ tp.total_assigned }}</td>
+              <td>{{ tp.resolved }}</td>
+              <td>{{ tp.rejected }}</td>
+              <td>{{ tp.avg_resolution_min }} min</td>
+            </tr>
+          {% endfor %}
+          </tbody>
+        </table></div>
+      </div>
+    </div>
+  </div>
+  <div class="col-xl-5">
+    <div class="card-soft mb-4"><div class="card-header"><i class="fa-solid fa-location-crosshairs me-2 text-danger"></i>High-Frequency Alert Hotspots</div><div class="card-body p-0">
+      {% if hotspots %}<table class="table-app"><thead><tr><th>Coordinates</th><th>Alerts</th></tr></thead><tbody>
+        {% for coord, count in hotspots %}<tr><td><strong>{{ coord[0] }}, {{ coord[1] }}</strong></td><td><span class="badge-soft {{ 'high' if count > 1 else 'medium' }}">{{ count }}</span></td></tr>{% endfor %}
+      </tbody></table>{% else %}<div class="p-3 text-muted small">No alerts to analyse.</div>{% endif %}
+    </div></div>
+    <div class="card-soft"><div class="card-header"><i class="fa-solid fa-triangle-exclamation me-2 text-danger"></i>High-Risk Tourist Zones</div><div class="card-body p-0">
+      {% if high_risk_zones %}<ul class="list-group list-group-flush small">
+        {% for z in high_risk_zones %}<li class="list-group-item"><strong>{{ z.name }}</strong> · {{ z.incident_count }} incidents<div class="field-hint">{{ z.advice }}</div></li>{% endfor %}
+      </ul>{% else %}<div class="p-3 text-muted small">No high-risk zones configured.</div>{% endif %}
+    </div></div>
+  </div>
+</div>
+
+<div class="card-soft">
+  <div class="card-header"><i class="fa-solid fa-rotate me-2 text-info"></i>AI Model Retraining (Sample or Verified CSV Dataset)</div>
+  <div class="card-body">
+    <div class="row g-3 align-items-center">
+      <div class="col-lg-6">
+        <button id="retrainBtn" class="btn btn-primary btn-sm"><i class="fa-solid fa-brain me-1"></i>Retrain on Sample Synthetic Dataset</button>
+        <span id="retrainStatus" class="field-hint ms-2"></span>
+      </div>
+      <div class="col-lg-6">
+        <form id="retrainCsvForm" class="d-flex gap-2 align-items-center">
+          <input type="file" id="verifiedCsvInput" class="form-control form-control-sm" accept=".csv">
+          <button type="submit" class="btn btn-sm btn-outline-primary text-nowrap">Retrain on Verified CSV</button>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+  if (typeof Chart !== 'undefined') {
+    const charts = [];
+    function buildCharts() {
+      const chartTheme = window.TouristSafeTheme ? window.TouristSafeTheme.chartTheme() : { color: '#a1a1aa', borderColor: 'rgba(255, 255, 255, 0.12)', primary: '#e4e4e7', primarySoft: 'rgba(255, 255, 255, 0.16)', accent: '#a1a1aa', categories: ['#e4e4e7', '#f59e0b', '#22c55e', '#a1a1aa', '#71717a'] };
+      charts.splice(0).forEach(function (chart) { chart.destroy(); });
+      Chart.defaults.color = chartTheme.color;
+      Chart.defaults.borderColor = chartTheme.borderColor;
+      charts.push(new Chart(document.getElementById('monthlyChart'), {
+        type: 'line',
+        data: { labels: {{ months|tojson }}, datasets: [{ label: 'SOS alerts', data: {{ monthly|tojson }}, borderColor: chartTheme.primary, backgroundColor: chartTheme.primarySoft, fill: true, tension: .35, pointRadius: 4 }] },
+        options: { responsive: true, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, ticks: { precision: 0 } } } }
+      }));
+      charts.push(new Chart(document.getElementById('statusChart'), {
+        type: 'doughnut',
+        data: { labels: {{ status_labels|tojson }}, datasets: [{ data: {{ status_values|tojson }}, backgroundColor: chartTheme.categories }] },
+        options: { responsive: true, plugins: { legend: { position: 'bottom', labels: { boxWidth: 12, font: { size: 11 } } } } }
+      }));
+      charts.push(new Chart(document.getElementById('yearlyChart'), {
+        type: 'bar',
+        data: { labels: {{ years|tojson }}, datasets: [{ label: 'Alerts', data: {{ yearly|tojson }}, backgroundColor: chartTheme.primary }] },
+        options: { responsive: true, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, ticks: { precision: 0 } } } }
+      }));
+      charts.push(new Chart(document.getElementById('aiTypeChart'), {
+        type: 'bar',
+        data: { labels: {{ ai_type_labels|tojson }}, datasets: [{ label: 'Predictions', data: {{ ai_type_values|tojson }}, backgroundColor: chartTheme.accent }] },
+        options: { responsive: true, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, ticks: { precision: 0 } } } }
+      }));
+      charts.push(new Chart(document.getElementById('notifChart'), {
+        type: 'doughnut',
+        data: {
+          labels: ['Sent', 'Skipped', 'Failed', 'Queued'],
+          datasets: [{ data: [{{ notif_stats.by_status.Sent }}, {{ notif_stats.by_status.Skipped }}, {{ notif_stats.by_status.Failed }}, {{ notif_stats.by_status.Queued }}], backgroundColor: ['#22c55e', '#f59e0b', '#ef4444', chartTheme.accent] }]
+        },
+        options: { responsive: true, plugins: { legend: { position: 'bottom', labels: { boxWidth: 12, font: { size: 11 } } } } }
+      }));
+      charts.push(new Chart(document.getElementById('categoryChart'), {
+        type: 'bar',
+        data: { labels: {{ category_labels|tojson }}, datasets: [{ label: 'Incidents', data: {{ category_values|tojson }}, backgroundColor: chartTheme.accent }] },
+        options: { responsive: true, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, ticks: { precision: 0 } } } }
+      }));
+      charts.push(new Chart(document.getElementById('riskAtAlertChart'), {
+        type: 'doughnut',
+        data: { labels: {{ risk_labels|tojson }}, datasets: [{ data: {{ risk_values|tojson }}, backgroundColor: ['#22c55e', '#f59e0b', '#ef4444', '#71717a'] }] },
+        options: { responsive: true, plugins: { legend: { position: 'bottom', labels: { boxWidth: 12, font: { size: 11 } } } } }
+      }));
+    }
+    buildCharts();
+    window.addEventListener('touristsafe:themechange', buildCharts);
+  }
+
+  document.getElementById('retrainBtn').addEventListener('click', function () {
+    const status = document.getElementById('retrainStatus');
+    status.textContent = 'Training all 8 AI models…';
+    fetch('/api/admin/retrain-model', { method: 'POST', credentials: 'same-origin', headers: {'Content-Type': 'application/json'}, body: '{}' })
+      .then(r => r.json()).then(d => { status.textContent = d.error || ('Done — RF accuracy ' + Math.round((d.accuracy || 0) * 100) + '% (' + d.data_origin + ')'); })
+      .catch(() => { status.textContent = 'Training request failed'; });
+  });
+
+  document.getElementById('retrainCsvForm').addEventListener('submit', function (e) {
+    e.preventDefault();
+    const file = document.getElementById('verifiedCsvInput').files[0];
+    if (!file) return;
+    const status = document.getElementById('retrainStatus');
+    status.textContent = 'Uploading & retraining on verified CSV…';
+    const fd = new FormData();
+    fd.append('dataset', file);
+    fetch('/api/admin/retrain-model', { method: 'POST', credentials: 'same-origin', body: fd })
+      .then(r => r.json()).then(d => { status.textContent = d.error || ('Validated retrain complete — accuracy ' + Math.round((d.accuracy || 0) * 100) + '%'); })
+      .catch(() => { status.textContent = 'CSV training failed'; });
+  });
+});
+</script>
+{% endblock %}

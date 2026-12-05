@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-bs-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0a0a0b">
+  <meta name="robots" content="noindex">
+  <title>Offline · TouristSafe AI</title>
+  <link rel="manifest" href="{{ url_for('static', filename='manifest.webmanifest') }}">
+  <link rel="apple-touch-icon" href="{{ url_for('static', filename='icons/apple-touch-icon.png') }}">
+  <script src="{{ url_for('static', filename='js/theme.js') }}"></script>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+  <style>
+    .offline-body {
+      margin: 0; min-height: 100vh; display: grid; place-items: center;
+      padding: 24px; color: #f4f4f5; background:
+        radial-gradient(1200px 600px at 20% -10%, rgba(255, 255, 255, 0.08), transparent 60%),
+        #070708;
+      font-family: Inter, "Segoe UI", system-ui, -apple-system, sans-serif;
+    }
+    [data-theme="light"] .offline-body {
+      color: #0f172a; background:
+        radial-gradient(1200px 600px at 20% -10%, rgba(37, 99, 235, 0.12), transparent 60%),
+        #f5f8fd;
+    }
+    .offline-card {
+      width: min(560px, 100%); text-align: center; padding: 36px 28px;
+      border-radius: 22px; border: 1px solid rgba(255, 255, 255, 0.12);
+      background: rgba(24, 24, 27, 0.82); backdrop-filter: blur(14px);
+      box-shadow: 0 30px 70px rgba(0, 0, 0, 0.45);
+    }
+    [data-theme="light"] .offline-card {
+      background: #ffffff; border-color: #dbe4f0; box-shadow: 0 24px 60px rgba(15, 23, 42, 0.12);
+    }
+    .offline-mark {
+      width: 64px; height: 64px; margin: 0 auto 18px; border-radius: 18px;
+      display: grid; place-items: center; background: rgba(255, 255, 255, 0.10);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+    }
+    [data-theme="light"] .offline-mark { background: #eff6ff; border-color: #bfdbfe; }
+    .offline-card h1 { font-size: 1.6rem; margin: 0 0 10px; letter-spacing: -0.02em; }
+    .offline-card p { margin: 0 0 18px; line-height: 1.6; color: #a1a1aa; }
+    [data-theme="light"] .offline-card p { color: #475569; }
+    .offline-actions { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin: 20px 0 24px; }
+    .offline-actions a, .offline-actions button {
+      appearance: none; border: 0; cursor: pointer; text-decoration: none;
+      padding: 11px 18px; border-radius: 10px; font: inherit; font-weight: 700; font-size: 0.88rem;
+      background: #f4f4f5; color: #0a0a0b;
+    }
+    .offline-actions .secondary { background: transparent; color: inherit; border: 1px solid rgba(255, 255, 255, 0.2); }
+    [data-theme="light"] .offline-actions .secondary { border-color: #cbd5e1; }
+    .offline-numbers {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px;
+      text-align: left;
+    }
+    .offline-numbers div {
+      padding: 12px 14px; border-radius: 12px; background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.10); font-size: 0.82rem;
+    }
+    [data-theme="light"] .offline-numbers div { background: #f8fafc; border-color: #e2e8f0; }
+    .offline-numbers strong { display: block; font-size: 1.05rem; color: #ffffff; }
+    [data-theme="light"] .offline-numbers strong { color: #0f172a; }
+    .offline-numbers span { color: #a1a1aa; }
+    [data-theme="light"] .offline-numbers span { color: #64748b; }
+    .offline-hint { margin-top: 22px; font-size: 0.78rem; color: #71717a; }
+  </style>
+</head>
+<body class="offline-body">
+  <main class="offline-card" role="main">
+    <div class="offline-mark" aria-hidden="true">
+      <svg width="30" height="34" viewBox="0 0 30 34" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <path d="M15 1.5 27 6v11.2c0 7.4-4.9 12.6-12 15.3C7.9 29.8 3 24.6 3 17.2V6L15 1.5Z" fill="currentColor" opacity=".92"/>
+        <path d="M15 9.5v9.2M15 23.2h.01" stroke="#0a0a0b" stroke-width="2.6" stroke-linecap="round"/>
+      </svg>
+    </div>
+    <h1>You're offline</h1>
+    <p>
+      TouristSafe AI needs a connection for live maps, AI triage and admin coordination.
+      Any SOS you raised while offline is stored on this device and will sync automatically
+      the moment you reconnect.
+    </p>
+    <div class="offline-actions">
+      <button type="button" onclick="window.location.reload()">Try again</button>
+      <a class="secondary" href="/">Open home</a>
+    </div>
+    <div class="offline-numbers">
+      <div><strong>112</strong><span>All emergencies (India)</span></div>
+      <div><strong>100</strong><span>Police</span></div>
+      <div><strong>108</strong><span>Ambulance</span></div>
+      <div><strong>1091</strong><span>Women's helpline</span></div>
+    </div>
+    <p class="offline-hint">This fallback page was cached by the TouristSafe service worker.</p>
+  </main>
+</body>
+</html>

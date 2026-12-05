@@ -1,0 +1,137 @@
+{% extends "base.html" %}
+{% block title %}{{ alert.incident_id }}{% endblock %}
+{% block page_title %}Incident <span class="mono-telemetry">{{ alert.incident_id }}</span>{% endblock %}
+{% block page_subtitle %}Assigned to {{ team.name }} · {{ alert.reported_at|datetime_short }}{% endblock %}
+{% block content %}
+<div class="row g-4">
+  <div class="col-xl-8">
+    <div class="card-soft mb-4">
+      <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <span><i class="fa-solid fa-circle-info me-2 text-info"></i>Tourist, Emergency &amp; Medical Details</span>
+        <div>
+          {% if assignment %}<span class="badge-soft assigned me-1">{{ assignment.status }}</span>{% endif %}
+          <span class="badge-soft {{ alert.status|lower|replace(' ', '-') }}">{{ alert.status }}</span>
+        </div>
+      </div>
+      <div class="card-body">
+        <div class="row g-3 small">
+          <div class="col-md-4"><div class="text-muted">Tourist</div><strong>{{ alert.tourist.display_name }}</strong></div>
+          <div class="col-md-4"><div class="text-muted">Phone</div><a href="tel:{{ alert.tourist.phone }}">{{ alert.tourist.phone }}</a></div>
+          <div class="col-md-4"><div class="text-muted">Triage</div><strong>{{ alert.emergency_category|capitalize }} ({{ alert.severity_level }})</strong></div>
+          <div class="col-md-6"><div class="text-muted">Emergency Coordinates</div><strong class="mono-telemetry">{{ alert.latitude }}, {{ alert.longitude }}</strong></div>
+          <div class="col-md-6"><div class="text-muted">GPS Accuracy</div><strong>{{ '± ' ~ alert.accuracy|round|int ~ ' m' if alert.accuracy else 'Unknown' }}</strong></div>
+          <div class="col-12"><div class="text-muted">Description</div><strong>{{ alert.description or 'No description provided' }}</strong></div>
+          <div class="col-12 p-3 rounded-3" style="background:rgba(239,68,68,0.1);border:1px solid rgba(239,68,68,0.28)">
+            <div class="text-danger fw-bold mb-1"><i class="fa-solid fa-notes-medical me-1"></i>Emergency Medical Card</div>
+            <div>Blood Group: <strong>{{ alert.tourist.blood_group or 'Unknown' }}</strong> · Medical Notes: <strong>{{ alert.tourist.medical_notes or 'None' }}</strong></div>
+            {% if alert.tourist.tourist_profile %}
+              <div>Allergies: <strong>{{ alert.tourist.tourist_profile.allergies or 'None' }}</strong> · Medications: <strong>{{ alert.tourist.tourist_profile.medications or 'None' }}</strong></div>
+              <div>Conditions: <strong>{{ alert.tourist.tourist_profile.emergency_conditions or 'None' }}</strong></div>
+            {% endif %}
+          </div>
+        </div>
+        <div class="mt-3 d-flex flex-wrap gap-2">
+          <a href="{{ alert.map_url() }}" target="_blank" rel="noopener" class="btn btn-sm btn-outline-primary"><i class="fa-solid fa-map me-1"></i>OpenStreetMap Navigation</a>
+          <button type="button" id="updateUnitGpsBtn" class="btn btn-sm btn-primary"><i class="fa-solid fa-location-crosshairs me-1"></i>Broadcast Unit Live GPS</button>
+          <span id="unitGpsMsg" class="field-hint align-self-center" aria-live="polite"></span>
+        </div>
+      </div>
+    </div>
+
+    <div class="card-soft mb-4">
+      <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <span><i class="fa-solid fa-route me-2 text-info"></i>Live Rescue Navigation Map</span>
+        <div class="d-flex align-items-center gap-2">
+          {% if nav_route %}<span class="small text-info">{{ nav_route.safest_route.distance_km }} km · ~{{ nav_route.safest_route.eta_walk_min }} min walk</span>{% endif %}
+          <button type="button" id="rescueMapThemeBtn" class="btn btn-sm btn-soft"><i class="fa-solid fa-sun me-1"></i>Light Map</button>
+        </div>
+      </div>
+      <div class="card-body p-0"><div class="map-shell map-dark-tiles"><div id="map"></div></div></div>
+    </div>
+
+    <div class="card-soft">
+      <div class="card-header"><i class="fa-solid fa-camera me-2 text-info"></i>Upload Rescue Evidence</div>
+      <div class="card-body">
+        <form method="POST" action="{{ url_for('emergency.upload_evidence', alert_id=alert.id) }}" enctype="multipart/form-data" class="row g-2 align-items-end mb-3">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <div class="col-md-5"><input type="file" name="evidence_file" class="form-control form-control-sm" required></div>
+          <div class="col-md-5"><input type="text" name="notes" class="form-control form-control-sm" placeholder="Rescue scene notes"></div>
+          <div class="col-md-2"><button class="btn btn-sm btn-primary w-100">Upload</button></div>
+        </form>
+        {% for entry in evidence_list %}
+          <div class="small border-top py-2" style="border-color:var(--line) !important">
+            <strong>{{ entry.item.original_filename }}</strong> ({{ entry.item.evidence_type }})
+            {% if entry.ai and entry.ai.predicted_class %} · <span class="text-info">AI: {{ entry.ai.predicted_class }}</span>{% endif %}
+            {% if entry.item.notes %} — {{ entry.item.notes }}{% endif %}
+          </div>
+        {% endfor %}
+      </div>
+    </div>
+  </div>
+
+  <div class="col-xl-4">
+    {% if not assignment or assignment.status == 'Offered' %}
+    <div class="card-soft mb-4">
+      <div class="card-header"><i class="fa-solid fa-handshake me-2 text-info"></i>Assignment Decision</div>
+      <div class="card-body">
+        <form method="POST" action="{{ url_for('rescue.respond_assignment', alert_id=alert.id) }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <div class="mb-2"><input type="text" name="reason" class="form-control form-control-sm" placeholder="Reason (required if rejecting)"></div>
+          <div class="d-flex gap-2">
+            <button class="btn btn-success flex-fill" name="decision" value="accept">Accept Assignment</button>
+            <button class="btn btn-outline-danger flex-fill" name="decision" value="reject">Reject</button>
+          </div>
+        </form>
+      </div>
+    </div>
+    {% endif %}
+
+    <div class="card-soft mb-4">
+      <div class="card-header"><i class="fa-solid fa-arrows-rotate me-2 text-info"></i>Update Rescue Status</div>
+      <div class="card-body">
+        <form method="POST" action="{{ url_for('rescue.update_incident', alert_id=alert.id) }}">
+          {{ form.hidden_tag() }}
+          <div class="mb-3">{{ form.status.label(class="form-label") }}{{ form.status(class="form-select") }}</div>
+          <div class="mb-3">{{ form.stage.label(class="form-label") }}{{ form.stage(class="form-select") }}</div>
+          <div class="mb-3">{{ form.notes.label(class="form-label") }}{{ form.notes(class="form-control", rows=4, placeholder="Actions taken, medical handover, observations…") }}</div>
+          <button class="btn btn-primary w-100"><i class="fa-solid fa-floppy-disk me-1"></i>Submit Update</button>
+        </form>
+      </div>
+    </div>
+
+    <div class="card-soft mb-4"><div class="card-header"><i class="fa-solid fa-clock-rotate-left me-2 text-info"></i>Incident Notes</div><div class="card-body small">{{ alert.resolution_notes or 'No response notes yet.' }}</div></div>
+    <div class="notice danger"><i class="fa-solid fa-phone-volume"></i><span>If immediate danger is reported, instruct the tourist to call <strong>112</strong> directly.</span></div>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+window.TOURISTSAFE_MAP = {
+  lat: {{ alert.latitude }},
+  lng: {{ alert.longitude }},
+  accuracy: {{ alert.accuracy or 20 }},
+  alertId: {{ alert.id }},
+  {% if team.current_latitude or team.latitude %}
+  rescueLat: {{ team.current_latitude or team.latitude }},
+  rescueLng: {{ team.current_longitude or team.longitude }},
+  rescueLabel: {{ (team.name ~ ' (' ~ team.team_code ~ ')')|tojson }}
+  {% endif %}
+};
+</script>
+<script src="{{ url_for('static', filename='js/map.js') }}"></script>
+<script>
+window.TouristSafeUI?.bindMapThemeToggle('rescueMapThemeBtn', '.map-shell');
+document.getElementById('updateUnitGpsBtn')?.addEventListener('click', () => {
+  const msg = document.getElementById('unitGpsMsg');
+  if (!navigator.geolocation) { msg.textContent = 'Geolocation unavailable'; return; }
+  msg.textContent = 'Locating…';
+  navigator.geolocation.getCurrentPosition(async (pos) => {
+    const r = await fetch('/api/rescue/location', {
+      method: 'POST', credentials: 'same-origin', headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({ latitude: pos.coords.latitude, longitude: pos.coords.longitude })
+    });
+    msg.textContent = r.ok ? 'Live GPS broadcast sent' : 'Failed to update';
+  }, () => { msg.textContent = 'Location denied'; }, { enableHighAccuracy: true });
+});
+</script>
+{% endblock %}

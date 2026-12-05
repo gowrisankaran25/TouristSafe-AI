@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block title %}AI Risk Prediction{% endblock %}
+{% block page_title %}AI Safety Risk Prediction{% endblock %}
+{% block page_subtitle %}Contextual relative-risk estimate using the Random Forest model{% endblock %}
+{% block content %}
+<div class="row g-4">
+  <div class="col-xl-4">
+    <div class="card-soft mb-4">
+      <div class="card-header"><i class="fa-solid fa-location-dot me-2 text-primary"></i>Location to analyse</div>
+      <div class="card-body">
+        {% if using_sample %}<div class="notice warn mb-3"><i class="fa-solid fa-circle-info"></i><span>You are not sharing a location. A demonstration coordinate (Jaipur) is pre-filled.</span></div>{% endif %}
+        <form id="riskForm" data-auto="true">
+          <div class="mb-3"><label class="form-label">Latitude</label><input id="riskLat" class="form-control" type="number" step="0.000001" value="{{ lat }}" required></div>
+          <div class="mb-3"><label class="form-label">Longitude</label><input id="riskLng" class="form-control" type="number" step="0.000001" value="{{ lng }}" required></div>
+          <button class="btn btn-primary w-100"><i class="fa-solid fa-wand-magic-sparkles me-2"></i>Analyse safety risk</button>
+          <button type="button" class="btn btn-soft w-100 mt-2" id="useMyRiskLocation"><i class="fa-solid fa-crosshairs me-2"></i>Use my GPS location</button>
+        </form>
+        <div id="riskLoading" class="notice info mt-3 d-none"><i class="fa-solid fa-spinner fa-spin"></i><span>Analysing contextual signals…</span></div>
+      </div>
+    </div>
+    <div class="card-soft">
+      <div class="card-header"><i class="fa-solid fa-diagram-project me-2 text-primary"></i>How it works</div>
+      <div class="card-body small text-muted">
+        <p>The model considers nearby risk zones, time of day, historical alert frequency in the area, distance to mapped safe zones and general conditions. An Isolation Forest checks for unusual movement patterns.</p>
+        <p class="mb-0">The sample dataset is deterministic and for demonstration. Verified, anonymised incident data can be substituted later.</p>
+      </div>
+    </div>
+  </div>
+  <div class="col-xl-8">
+    <div id="riskResult"><div class="card-soft p-5 text-center text-muted"><i class="fa-solid fa-brain fa-2x mb-3 d-block"></i>Run an analysis to see your risk estimate, reasons and recommendations.</div></div>
+    <div class="notice warn mt-3"><i class="fa-solid fa-triangle-exclamation"></i><span>This prediction is guidance only, based on limited sample data. It is <strong>not a guarantee</strong> that an area is safe or dangerous. For immediate danger call <a href="tel:112"><strong>112</strong></a>.</span></div>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='js/risk.js') }}"></script>{% endblock %}

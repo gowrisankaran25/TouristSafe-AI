@@ -1,0 +1,109 @@
+{% extends "base.html" %}
+{% block title %}Smart Safety Map{% endblock %}
+{% block page_title %}Smart Safety &amp; Navigation Map{% endblock %}
+{% block page_subtitle %}Consent-controlled GPS tracking, geofencing, heatmaps &amp; AI safe route navigation{% endblock %}
+{% block content %}
+<div class="row g-4">
+  <div class="col-xl-9">
+    <div class="card-soft">
+      <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <span><i class="fa-solid fa-map-location-dot me-2 text-info"></i>Interactive Protection Map</span>
+        <div class="d-flex flex-wrap gap-2">
+          <button type="button" id="toggleMapThemeBtn" class="btn btn-sm btn-soft"><i class="fa-solid fa-sun me-1"></i>Light Map</button>
+          <button type="button" id="toggleHeatmapBtn" class="btn btn-sm btn-soft"><i class="fa-solid fa-fire me-1"></i>Risk Heatmap</button>
+          <a href="{{ url_for('emergency.sos_page') }}" class="btn btn-sm btn-danger"><i class="fa-solid fa-tower-broadcast me-1"></i>SOS</a>
+        </div>
+      </div>
+      <div class="card-body p-0 position-relative">
+        <div class="map-shell tall map-dark-tiles mb-0">
+          <div id="map"></div>
+          <div class="map-overlay" aria-live="polite">
+            <div class="small text-muted mb-1">YOUR LOCATION</div>
+            <strong id="coordReadout">{{ '%.5f'|format(current_user.last_latitude) if current_user.has_location else 'Not shared' }}{{ ', ' ~ '%.5f'|format(current_user.last_longitude) if current_user.has_location else '' }}</strong>
+            <div class="small mt-1">Accuracy: <span id="accuracyReadout">{{ '± ' ~ current_user.last_location_accuracy|round|int ~ ' m' if current_user.last_location_accuracy else 'not provided' }}</span></div>
+            <div class="small text-muted">Updated: <span id="lastUpdateReadout">{{ current_user.last_location_at|timeago if current_user.last_location_at else 'never' }}</span></div>
+            <button id="locateBtn" class="btn btn-sm btn-primary mt-3 w-100"><i class="fa-solid fa-crosshairs me-1"></i>Use my current location</button>
+          </div>
+          <div class="map-legend">
+            <span class="legend-dot" style="background:#22c55e"></span>Safe
+            <span class="legend-dot ms-2" style="background:#ef4444"></span>High risk
+            <span class="legend-dot ms-2" style="background:#f59e0b"></span>Medium
+            <span class="legend-dot ms-2" style="background:#a855f7"></span>Restricted
+            <span class="legend-dot ms-2" style="background:#38bdf8"></span>You
+          </div>
+        </div>
+      </div>
+    </div>
+    <div id="mapMessage" class="notice info mt-3" role="status"><i class="fa-solid fa-circle-info"></i><span>Location sharing is {{ 'ON' if current_user.location_sharing else 'OFF' }}. Map zones are sample data — verify hospitals &amp; police stations locally.</span></div>
+  </div>
+
+  <div class="col-xl-3">
+    <div class="card-soft mb-4">
+      <div class="card-header"><i class="fa-solid fa-user-lock me-2 text-info"></i>Sharing Consent</div>
+      <div class="card-body">
+        <p class="small text-muted">You control when administrators and assigned rescue teams can see your position. Turning sharing off clears your live coordinates immediately.</p>
+        <form method="POST" action="{{ url_for('tourist.location_consent') }}">
+          {{ form.hidden_tag() }}
+          <div class="form-check mb-3">
+            {{ form.sharing(class="form-check-input", id="sharingConsent", checked=current_user.location_sharing) }}
+            {{ form.sharing.label(class="form-check-label") }}
+          </div>
+          <button class="btn btn-primary w-100">{{ form.submit.label.text }}</button>
+        </form>
+        <input type="hidden" id="sharingEnabled" value="{{ 'true' if current_user.location_sharing else 'false' }}">
+      </div>
+    </div>
+
+    <div class="card-soft mb-4">
+      <div class="card-header"><i class="fa-solid fa-route me-2 text-info"></i>AI Safe Route Navigation</div>
+      <div class="card-body small">
+        <form id="safeRouteMapForm">
+          <div class="row g-2 mb-2">
+            <div class="col-6"><input type="number" step="any" id="destLat" class="form-control form-control-sm" placeholder="Dest Lat" value="26.9239" required></div>
+            <div class="col-6"><input type="number" step="any" id="destLng" class="form-control form-control-sm" placeholder="Dest Lng" value="75.8267" required></div>
+          </div>
+          <div class="d-flex gap-2">
+            <button type="submit" class="btn btn-sm btn-primary flex-fill">Find Safest Route</button>
+            <button type="button" id="pickDestBtn" class="btn btn-sm btn-soft">Pick on map</button>
+          </div>
+        </form>
+        <div id="safeRouteResult" aria-live="polite"></div>
+      </div>
+    </div>
+
+    <div class="card-soft mb-4">
+      <div class="card-header"><i class="fa-solid fa-layer-group me-2 text-info"></i>Map Layers &amp; Geofences</div>
+      <div class="card-body small">
+        <div><span class="legend-dot" style="background:#22c55e"></span> {{ safe_zones }} safe zones</div>
+        <div class="mt-2"><span class="legend-dot" style="background:#ef4444"></span> {{ risk_zones }} risk / restricted zones</div>
+        <div class="field-hint mt-2" id="zoneLoadStatus">Loading zones…</div>
+        {% if geofences %}
+          <hr>
+          <div class="fw-semibold mb-1">Recent Geofence Events</div>
+          {% for g in geofences %}
+            <div class="field-hint mb-1">• {{ g.zone_name }} ({{ g.zone_type }}) · {{ g.created_at|timeago }}</div>
+          {% endfor %}
+        {% endif %}
+      </div>
+    </div>
+
+    <div class="card-soft">
+      <div class="card-header"><i class="fa-solid fa-clock-rotate-left me-2 text-info"></i>Recent Position History</div>
+      <div class="card-body p-0">
+        {% if history %}
+          <ul class="list-group list-group-flush small">
+            {% for h in history %}
+              <li class="list-group-item"><strong class="mono-telemetry">{{ '%.4f'|format(h.latitude) }}, {{ '%.4f'|format(h.longitude) }}</strong><br><span class="text-muted">{{ h.recorded_at|timeago }} · {{ h.source }}</span></li>
+            {% endfor %}
+          </ul>
+        {% else %}<div class="p-3 text-muted small">No positions recorded yet.</div>{% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>window.TOURISTSAFE_MAP = { lat: {{ current_user.last_latitude or 26.9124 }}, lng: {{ current_user.last_longitude or 75.7873 }}, accuracy: {{ current_user.last_location_accuracy or 30 }} };</script>
+<script src="{{ url_for('static', filename='js/map.js') }}"></script>
+<script>window.TouristSafeUI?.bindMapThemeToggle('toggleMapThemeBtn', '.map-shell');</script>
+{% endblock %}

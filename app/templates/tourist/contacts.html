@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% block title %}Emergency Contacts{% endblock %}
+{% block page_title %}Emergency Contacts{% endblock %}
+{% block page_subtitle %}People who can be alerted when you raise an SOS{% endblock %}
+{% block content %}
+<div class="row g-4">
+  <div class="col-lg-7">
+    <div class="card-soft">
+      <div class="card-header"><i class="fa-solid fa-address-book me-2 text-primary"></i>Your contacts ({{ contacts|length }})</div>
+      <div class="card-body p-0">
+        {% if contacts %}
+          <div class="table-responsive">
+          <table class="table-app">
+            <thead><tr><th>Name</th><th>Phone</th><th>Relationship</th><th>Alerts</th><th></th></tr></thead>
+            <tbody>
+            {% for c in contacts %}
+              <tr>
+                <td><strong>{{ c.name }}</strong> {% if c.is_primary %}<span class="badge-soft low">Primary</span>{% endif %}</td>
+                <td>{{ c.phone }}</td>
+                <td>{{ c.relationship }}</td>
+                <td><span class="badge-soft neutral">{{ 'Email + SMS' if c.notify_by_email else 'SMS / in-app' }}</span></td>
+                <td class="text-end">
+                  <a href="{{ url_for('tourist.edit_contact', contact_id=c.id) }}" class="btn btn-sm btn-soft"><i class="fa-solid fa-pen"></i></a>
+                  <form class="d-inline" method="POST" action="{{ url_for('tourist.delete_contact', contact_id=c.id) }}" data-confirm="Remove {{ c.name }} from emergency contacts?">
+                    {{ form.hidden_tag() }}
+                    <button class="btn btn-sm btn-outline-danger"><i class="fa-solid fa-trash"></i></button>
+                  </form>
+                </td>
+              </tr>
+            {% endfor %}
+            </tbody>
+          </table>
+          </div>
+        {% else %}
+          <div class="p-4 text-muted small">No contacts yet. Add at least one trusted person before travelling.</div>
+        {% endif %}
+      </div>
+    </div>
+    <div class="notice warn mt-3"><i class="fa-solid fa-circle-info"></i><span>SMS and email alerts require verified gateway credentials configured by the administrator. Without them, contact notifications are recorded as <strong>Skipped</strong> — never as sent.</span></div>
+  </div>
+  <div class="col-lg-5">
+    <div class="card-soft">
+      <div class="card-header"><i class="fa-solid fa-user-plus me-2 text-primary"></i>Add a contact</div>
+      <div class="card-body">
+        <form method="POST" action="{{ url_for('tourist.add_contact') }}" novalidate>
+          {{ form.hidden_tag() }}
+          <div class="mb-3">{{ form.name.label(class="form-label") }}{{ form.name(class="form-control", placeholder="Full name") }}{% for e in form.name.errors %}<div class="invalid-feedback d-block">{{ e }}</div>{% endfor %}</div>
+          <div class="mb-3">{{ form.phone.label(class="form-label") }}{{ form.phone(class="form-control", placeholder="+91 98765 43210") }}{% for e in form.phone.errors %}<div class="invalid-feedback d-block">{{ e }}</div>{% endfor %}</div>
+          <div class="mb-3">{{ form.relationship.label(class="form-label") }}{{ form.relationship(class="form-select") }}</div>
+          <div class="form-check mb-2">{{ form.is_primary(class="form-check-input") }} {{ form.is_primary.label(class="form-check-label") }}</div>
+          <div class="form-check mb-3">{{ form.notify_by_email(class="form-check-input") }} {{ form.notify_by_email.label(class="form-check-label") }}</div>
+          <div class="mb-3">{{ form.email.label(class="form-label") }}{{ form.email(class="form-control", placeholder="optional") }}{% for e in form.email.errors %}<div class="invalid-feedback d-block">{{ e }}</div>{% endfor %}</div>
+          <button class="btn btn-primary w-100">{{ form.submit.label.text }}</button>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

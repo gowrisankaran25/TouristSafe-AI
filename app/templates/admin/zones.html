@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block title %}Safe &amp; Risk Zones{% endblock %}
+{% block page_title %}Safe &amp; Risk Zones{% endblock %}
+{% block page_subtitle %}Manage map zones, data sources and verification dates{% endblock %}
+{% block content %}
+<div class="notice warn mb-4"><i class="fa-solid fa-circle-info"></i><span>Sample zones shown below are <strong>not independently verified</strong>. Replace them with authoritative local data before real-world use. Always display source and verification status to users.</span></div>
+<div class="d-flex gap-2 mb-4">
+  <a class="btn btn-primary btn-sm" href="{{ url_for('admin.zone_new', kind='safe') }}"><i class="fa-solid fa-plus me-1"></i>Add safe zone</a>
+  <a class="btn btn-outline-danger btn-sm" href="{{ url_for('admin.zone_new', kind='risk') }}"><i class="fa-solid fa-plus me-1"></i>Add risk zone</a>
+</div>
+<div class="row g-4">
+  <div class="col-xl-6">
+    <div class="card-soft"><div class="card-header"><i class="fa-solid fa-shield-heart me-2 text-success"></i>Safe zones ({{ safe_zones|length }})</div><div class="card-body p-0">
+      {% if safe_zones %}<div class="table-responsive"><table class="table-app"><thead><tr><th>Name / category</th><th>Coordinates</th><th>Verified</th><th></th></tr></thead><tbody>
+        {% for z in safe_zones %}<tr><td><strong>{{ z.name }}</strong><div class="field-hint">{{ z.category }}</div></td><td class="small">{{ '%.4f'|format(z.latitude) }}, {{ '%.4f'|format(z.longitude) }}</td><td class="small">{{ z.verified_on or 'Not verified' }}</td><td class="text-end">
+          <a class="btn btn-sm btn-soft" href="{{ url_for('admin.zone_edit', kind='safe', zone_id=z.id) }}"><i class="fa-solid fa-pen"></i></a>
+          <form class="d-inline" method="POST" action="{{ url_for('admin.zone_delete', kind='safe', zone_id=z.id) }}" data-confirm="Delete {{ z.name }}?">{{ csrf_token() }}<button class="btn btn-sm btn-outline-danger"><i class="fa-solid fa-trash"></i></button></form>
+        </td></tr>{% endfor %}
+      </tbody></table></div>{% else %}<div class="p-3 text-muted small">No safe zones.</div>{% endif %}
+    </div></div>
+  </div>
+  <div class="col-xl-6">
+    <div class="card-soft"><div class="card-header"><i class="fa-solid fa-triangle-exclamation me-2 text-danger"></i>Risk zones ({{ risk_zones|length }})</div><div class="card-body p-0">
+      {% if risk_zones %}<div class="table-responsive"><table class="table-app"><thead><tr><th>Name</th><th>Level</th><th>Incidents</th><th></th></tr></thead><tbody>
+        {% for z in risk_zones %}<tr><td><strong>{{ z.name }}</strong><div class="field-hint">{{ z.verified_on or 'Not verified' }}</div></td><td><span class="badge-soft {{ z.risk_level|lower }}">{{ z.risk_level }}</span></td><td>{{ z.incident_count }}</td><td class="text-end">
+          <a class="btn btn-sm btn-soft" href="{{ url_for('admin.zone_edit', kind='risk', zone_id=z.id) }}"><i class="fa-solid fa-pen"></i></a>
+          <form class="d-inline" method="POST" action="{{ url_for('admin.zone_delete', kind='risk', zone_id=z.id) }}" data-confirm="Delete {{ z.name }}?">{{ csrf_token() }}<button class="btn btn-sm btn-outline-danger"><i class="fa-solid fa-trash"></i></button></form>
+        </td></tr>{% endfor %}
+      </tbody></table></div>{% else %}<div class="p-3 text-muted small">No risk zones.</div>{% endif %}
+    </div></div>
+  </div>
+</div>
+{% endblock %}

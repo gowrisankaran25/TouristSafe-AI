@@ -1,0 +1,140 @@
+{% extends "base.html" %}
+{% block title %}{{ alert.incident_id }}{% endblock %}
+{% block page_title %}Alert <span class="mono-telemetry">{{ alert.incident_id }}</span>{% endblock %}
+{% block page_subtitle %}Reported {{ alert.reported_at|datetime_short }} · Live tracking &amp; evidence{% endblock %}
+{% block content %}
+{% set stages = ['Pending', 'Acknowledged', 'Assigned', 'In Progress', 'Resolved'] %}
+{% set current_idx = stages.index(alert.status) if alert.status in stages else 0 %}
+<div class="card-soft mb-4">
+  <div class="card-body">
+    <div class="stepper">
+      {% for st in stages %}
+        {% set idx = loop.index0 %}
+        <div class="step-item {{ 'done' if idx < current_idx or (idx == current_idx and alert.status == 'Resolved') else ('active' if idx == current_idx else '') }}">
+          <div class="step-dot">{% if idx < current_idx or alert.status == 'Resolved' %}<i class="fa-solid fa-check"></i>{% else %}{{ loop.index }}{% endif %}</div>
+          <div class="step-label">{{ st }}</div>
+        </div>
+      {% endfor %}
+    </div>
+  </div>
+</div>
+
+<div class="row g-4">
+  <div class="col-xl-7">
+    <div class="card-soft mb-4">
+      <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <span><i class="fa-solid fa-tower-broadcast me-2 text-danger"></i>Incident Status &amp; Rescue Tracking</span>
+        <div class="d-flex align-items-center gap-2">
+          <button type="button" id="alertMapThemeBtn" class="btn btn-sm btn-soft"><i class="fa-solid fa-sun me-1"></i>Light Map</button>
+          {% if alert.escalated %}<span class="badge-soft danger">Escalated L{{ alert.escalation_level }}</span>{% endif %}
+          <span class="badge-soft {{ alert.status|lower|replace(' ', '-') }}">{{ alert.status }}</span>
+        </div>
+      </div>
+      <div class="card-body">
+        <div class="row g-3 small mb-3">
+          <div class="col-md-4"><div class="text-muted">Category</div><strong>{{ alert.emergency_category|capitalize }} ({{ alert.severity_level }})</strong></div>
+          <div class="col-md-4"><div class="text-muted">Trigger Source</div><strong>{{ alert.trigger_source }}</strong></div>
+          <div class="col-md-4"><div class="text-muted">Risk Snapshot</div><span class="badge-soft {{ alert.risk_category_at_alert|lower }}">{{ alert.risk_category_at_alert }}</span></div>
+          <div class="col-md-6"><div class="text-muted">GPS Coordinates</div><strong class="mono-telemetry">{{ '%.5f'|format(alert.latitude) }}, {{ '%.5f'|format(alert.longitude) }}</strong></div>
+          <div class="col-md-6"><div class="text-muted">Assigned Rescue Team</div><strong>{{ alert.rescue_team.name if alert.rescue_team else 'Pending assignment' }}</strong>
+            {% if latest_assignment %}<div class="field-hint" id="rescueEtaReadout" aria-live="polite">Assignment: {{ latest_assignment.status }}{% if latest_assignment.eta_minutes %} · ~{{ latest_assignment.eta_minutes }} min ETA{% endif %}</div>{% endif %}
+          </div>
+          <div class="col-12"><div class="text-muted">Description</div><strong>{{ alert.description or 'No additional note' }}</strong></div>
+          {% if alert.resolution_notes %}<div class="col-12"><div class="text-muted">Responder Notes</div><strong>{{ alert.resolution_notes }}</strong></div>{% endif %}
+        </div>
+        <div class="map-shell short map-dark-tiles mb-3"><div id="map"></div></div>
+        <div class="d-flex flex-wrap gap-2">
+          <a class="btn btn-sm btn-outline-primary" href="{{ alert.map_url() }}" target="_blank" rel="noopener"><i class="fa-solid fa-map me-1"></i>OpenStreetMap</a>
+          <button class="btn btn-sm btn-soft" data-copy="{{ alert.incident_id }}"><i class="fa-regular fa-copy me-1"></i>Copy ID</button>
+          <a class="btn btn-sm btn-danger" href="tel:112"><i class="fa-solid fa-phone-volume me-1"></i>Call 112</a>
+        </div>
+      </div>
+    </div>
+
+    <div class="card-soft">
+      <div class="card-header"><i class="fa-solid fa-camera me-2 text-info"></i>Emergency Evidence Upload &amp; AI Accident Screening</div>
+      <div class="card-body">
+        <form method="POST" action="{{ url_for('emergency.upload_evidence', alert_id=alert.id) }}" enctype="multipart/form-data" class="row g-2 align-items-end mb-4">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <div class="col-md-5"><label class="form-label">Photo / Audio / Document</label><input type="file" name="evidence_file" class="form-control form-control-sm" required accept="image/*,audio/*,.pdf,.txt"></div>
+          <div class="col-md-5"><label class="form-label">Note (optional)</label><input type="text" name="notes" class="form-control form-control-sm" placeholder="Scene description"></div>
+          <div class="col-md-2"><button class="btn btn-sm btn-primary w-100">Upload</button></div>
+        </form>
+        {% if evidence_list %}
+          <div class="row g-3">
+            {% for entry in evidence_list %}
+              <div class="col-md-6">
+                <div class="p-3 rounded-3 mini-panel">
+                  <div class="d-flex justify-content-between small mb-1">
+                    <strong>{{ entry.item.original_filename }}</strong>
+                    <span class="badge-soft neutral">{{ entry.item.evidence_type }}</span>
+                  </div>
+                  {% if entry.item.evidence_type in ['photo', 'rescue_photo'] %}
+                    <img src="{{ url_for('static', filename=entry.item.file_path) }}" alt="Evidence" class="img-fluid rounded mb-2" style="max-height:140px;object-fit:cover;width:100%">
+                  {% endif %}
+                  {% if entry.ai and entry.ai.predicted_class %}
+                    <div class="small text-info"><i class="fa-solid fa-microchip me-1"></i>AI Screening: <strong>{{ entry.ai.predicted_class }}</strong> ({{ (entry.ai.confidence * 100)|round|int }}%)</div>
+                  {% endif %}
+                  {% if entry.item.notes %}<div class="field-hint mt-1">{{ entry.item.notes }}</div>{% endif %}
+                </div>
+              </div>
+            {% endfor %}
+          </div>
+        {% else %}
+          <div class="text-muted small">No evidence uploaded for this incident yet.</div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <div class="col-xl-5">
+    <div class="card-soft mb-4">
+      <div class="card-header"><i class="fa-solid fa-timeline me-2 text-info"></i>Response Progress Timeline</div>
+      <div class="card-body">
+        <ul class="timeline mb-0">
+          <li><strong>SOS Created</strong><span>{{ alert.reported_at|datetime_short }}</span></li>
+          {% if alert.escalated %}<li><strong>Auto-Escalated (Level {{ alert.escalation_level }})</strong><span>{{ alert.escalated_at|datetime_short }}</span></li>{% endif %}
+          {% if alert.acknowledged_at %}<li><strong>Acknowledged by Command</strong><span>{{ alert.acknowledged_at|datetime_short }}</span></li>{% endif %}
+          {% if alert.assigned_at %}<li><strong>Rescue Team Assigned ({{ alert.rescue_team.name if alert.rescue_team else 'Team' }})</strong><span>{{ alert.assigned_at|datetime_short }}</span></li>{% endif %}
+          {% if alert.resolved_at %}<li><strong>Incident Resolved</strong><span>{{ alert.resolved_at|datetime_short }}</span></li>{% endif %}
+        </ul>
+      </div>
+    </div>
+
+    <div class="card-soft">
+      <div class="card-header"><i class="fa-solid fa-envelope-open-text me-2 text-info"></i>Emergency Contact Delivery Log</div>
+      <div class="card-body">
+        {% if sms_notifications %}
+          <ul class="list-group list-group-flush small">
+            {% for n in sms_notifications %}
+              <li class="list-group-item d-flex justify-content-between align-items-start px-0">
+                <div><strong>{{ n.recipient }}</strong><div class="field-hint">{{ n.provider_detail }}</div></div>
+                <span class="badge-soft {{ n.status|lower }}">{{ n.status }}</span>
+              </li>
+            {% endfor %}
+          </ul>
+        {% else %}
+          <div class="text-muted small">No emergency contact notifications recorded for this alert.</div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+window.TOURISTSAFE_MAP = {
+  lat: {{ alert.latitude }},
+  lng: {{ alert.longitude }},
+  accuracy: {{ alert.accuracy or 25 }},
+  alertId: {{ alert.id }},
+  {% if alert.rescue_team and (alert.rescue_team.current_latitude or alert.rescue_team.latitude) %}
+  rescueLat: {{ alert.rescue_team.current_latitude or alert.rescue_team.latitude }},
+  rescueLng: {{ alert.rescue_team.current_longitude or alert.rescue_team.longitude }},
+  rescueLabel: {{ (alert.rescue_team.name ~ ' (' ~ alert.rescue_team.team_code ~ ')')|tojson }}
+  {% endif %}
+};
+</script>
+<script src="{{ url_for('static', filename='js/map.js') }}"></script>
+<script>window.TouristSafeUI?.bindMapThemeToggle('alertMapThemeBtn', '.map-shell');</script>
+{% endblock %}

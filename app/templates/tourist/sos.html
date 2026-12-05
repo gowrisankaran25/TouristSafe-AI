@@ -1,0 +1,296 @@
+{% extends "base.html" %}
+{% block title %}Emergency SOS Command{% endblock %}
+{% block page_title %}Emergency SOS Command{% endblock %}
+{% block page_subtitle %}One-Tap, Voice-Activated, Shake-to-Alert &amp; Offline SOS with AI triage{% endblock %}
+{% block content %}
+<div class="row g-4">
+  <div class="col-xl-5">
+    <div class="sos-panel mb-4">
+      <div class="d-flex justify-content-between align-items-start mb-3">
+        <div><h4 class="mb-1 text-white"><i class="fa-solid fa-tower-broadcast me-2"></i>Emergency Assistance</h4><p class="small text-white-50 mb-0">Use only in a real emergency.</p></div>
+        <span class="badge-soft danger" style="background:rgba(255,255,255,.15);color:#fff">112</span>
+      </div>
+      <form id="sosForm" method="POST" action="{{ url_for('emergency.send_sos') }}" enctype="multipart/form-data" novalidate>
+        {{ form.hidden_tag() }}
+        {{ form.latitude(id="sosLat") }}
+        {{ form.longitude(id="sosLng") }}
+        {{ form.accuracy(id="sosAcc") }}
+        <input type="hidden" name="trigger_source" id="triggerSource" value="manual">
+        <div class="sos-check mb-3">
+          <div class="d-flex justify-content-between align-items-center mb-2">
+            <span><i class="fa-solid fa-satellite-dish me-2"></i>GPS position</span>
+            <button type="button" class="btn btn-sm btn-light text-dark" id="getSosLocation"><i class="fa-solid fa-crosshairs"></i> Detect</button>
+          </div>
+          <strong id="sosCoordText" class="mono-telemetry">{{ '%.5f, %.5f'|format(current_user.last_latitude, current_user.last_longitude) if has_coords else 'Location not available yet' }}</strong>
+          <div class="small text-white-50" id="sosAccuracyText">{{ 'Accuracy ± ' ~ current_user.last_location_accuracy|round|int ~ ' m' if current_user.last_location_accuracy else 'Allow browser location access for accuracy' }}</div>
+        </div>
+        <div class="mb-3">
+          <label class="small fw-semibold text-white" for="sosCategory">Emergency Category (AI auto-classifies if left auto)</label>
+          <select name="emergency_category" id="sosCategory" class="form-select form-select-sm mt-1">
+            <option value="">Auto-detect with AI Triage</option>
+            <option value="medical">Medical Emergency</option>
+            <option value="crime">Crime / Theft / Threat</option>
+            <option value="accident">Road / Fall Accident</option>
+            <option value="harassment">Harassment / Stalking</option>
+            <option value="lost">Lost / Stranded</option>
+            <option value="natural_hazard">Fire / Flood / Natural Hazard</option>
+          </select>
+        </div>
+        <div class="mb-3">
+          <label class="small fw-semibold text-white" for="sosDesc">{{ form.description.label.text }}</label>
+          {{ form.description(class="form-control mt-1", id="sosDesc", rows=3, placeholder="e.g. Someone is following me near old city gate / injured leg") }}
+        </div>
+        <div class="mb-3">
+          <label class="small fw-semibold text-white" for="sosEvidenceFile">Attach Photo / Audio Evidence (optional — AI Accident Screening)</label>
+          <input type="file" id="sosEvidenceFile" name="evidence_file" class="form-control form-control-sm mt-1" accept="image/*,audio/*,.pdf">
+        </div>
+        <label class="small d-flex gap-2 align-items-start mb-2 sos-check">{{ form.confirm(class="form-check-input mt-1", id="sosConfirm") }} <span>{{ form.confirm.label.text }}</span></label>
+        <div class="small text-warning mb-3" id="sosArmHint" aria-live="polite"><i class="fa-solid fa-lock me-1"></i>Tick the confirmation box above to arm the SOS button.</div>
+        <button type="submit" class="sos-button" id="sosSubmit" disabled><i class="fa-solid fa-tower-broadcast me-2"></i>SEND EMERGENCY SOS</button>
+        <button type="button" class="btn btn-outline-light w-100 mt-2 btn-sm" id="oneTapFastBtn"><i class="fa-solid fa-bolt me-1"></i>One-Tap Express SOS</button>
+      </form>
+      <div id="offlineQueueNotice" class="notice warn mt-3 d-none" role="status"></div>
+      <div id="sosLiveStatus" class="visually-hidden" role="status" aria-live="assertive" aria-atomic="true"></div>
+      <div class="notice danger mt-3" style="background:rgba(0,0,0,.28);border-color:rgba(255,255,255,.22);color:#fff">
+        <i class="fa-solid fa-phone-volume"></i><div><strong>In immediate danger? Call <a href="tel:112" class="text-white">112</a> now.</strong><br>This platform coordinates alerts; it does not dispatch police or ambulance services automatically.</div>
+      </div>
+    </div>
+
+    <div class="card-soft">
+      <div class="card-header"><i class="fa-solid fa-wand-magic-sparkles me-2 text-info"></i>Hands-Free SOS Triggers</div>
+      <div class="card-body small">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+          <div>
+            <strong><i class="fa-solid fa-microphone me-1 text-info"></i> Voice-Activated SOS</strong>
+            <div class="field-hint">Say "help", "emergency", "SOS", or "bachao".</div>
+          </div>
+          <button type="button" id="voiceSosBtn" class="btn btn-sm btn-outline-primary">Start Listening</button>
+        </div>
+        <div id="voiceSosStatus" class="field-hint mb-3" aria-live="polite">Voice trigger inactive.</div>
+        <hr>
+        <div class="d-flex justify-content-between align-items-center">
+          <div>
+            <strong><i class="fa-solid fa-mobile-screen-button me-1 text-warning"></i> Shake-to-Alert</strong>
+            <div class="field-hint">Vigorous phone shake starts a 5s countdown before SOS.</div>
+          </div>
+          <div class="form-check form-switch">
+            <input class="form-check-input" type="checkbox" id="shakeSosToggle" aria-label="Enable shake-to-alert SOS">
+          </div>
+        </div>
+        <div id="shakeCountdownBox" class="notice danger mt-3 d-none" role="alert">
+          <i class="fa-solid fa-bell"></i>
+          <div>
+            <strong>Shake detected!</strong> Sending SOS in <span id="shakeSeconds">5</span>s.
+            <button type="button" class="btn btn-sm btn-light text-dark ms-2" id="cancelShakeBtn">Cancel</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-xl-7">
+    <div class="card-soft mb-4">
+      <div class="card-header"><i class="fa-solid fa-list-check me-2 text-info"></i>End-to-End Emergency Workflow</div>
+      <div class="card-body">
+        <ol class="reason-list mb-0">
+          <li><strong>Location &amp; AI Triage:</strong> Your GPS coordinates, trigger source, and AI-classified emergency category/severity are recorded.</li>
+          <li><strong>Admin &amp; Escalation SLA:</strong> Admins receive instant Socket.IO + in-app alerts (unacknowledged alerts auto-escalate).</li>
+          <li><strong>Contact Notification:</strong> Configured contacts receive SMS/Email only when verified gateways are active (never faked).</li>
+          <li><strong>Rescue Dispatch &amp; Live Tracking:</strong> Assigned rescue units accept/reject and stream live GPS + ETA to your <a href="{{ url_for('emergency.alert_history') }}">My Alerts</a> tracker.</li>
+        </ol>
+        <div class="notice info mt-3"><i class="fa-solid fa-circle-info"></i><span>{{ contacts }} emergency contact(s) configured. <a href="{{ url_for('tourist.contacts') }}">Manage contacts</a> · <a href="{{ url_for('tourist.offline_assist') }}">Offline Survival Card</a></span></div>
+      </div>
+    </div>
+    <div class="card-soft">
+      <div class="card-header"><i class="fa-solid fa-clock-rotate-left me-2 text-info"></i>Your Recent Alerts</div>
+      <div class="card-body p-0">
+        {% if alerts %}
+          <div class="table-responsive"><table class="table-app"><thead><tr><th>Incident</th><th>Category</th><th>Time</th><th>Status</th><th></th></tr></thead><tbody>
+          {% for a in alerts %}<tr>
+            <td><strong class="mono-telemetry">{{ a.incident_id }}</strong><div class="field-hint">{{ a.trigger_source }}</div></td>
+            <td><span class="badge-soft neutral">{{ a.emergency_category }}</span></td>
+            <td>{{ a.reported_at|datetime_short }}</td>
+            <td><span class="badge-soft {{ a.status|lower|replace(' ', '-') }}">{{ a.status }}</span></td>
+            <td><a class="btn btn-sm btn-soft" href="{{ url_for('emergency.alert_detail', alert_id=a.id) }}">Track</a></td>
+          </tr>{% endfor %}
+          </tbody></table></div>
+        {% else %}<div class="p-4 text-muted small">No alerts recorded.</div>{% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+(function () {
+  const latInput = document.getElementById('sosLat');
+  const lngInput = document.getElementById('sosLng');
+  const accInput = document.getElementById('sosAcc');
+  const triggerInput = document.getElementById('triggerSource');
+  const confirmChk = document.getElementById('sosConfirm');
+  const submitBtn = document.getElementById('sosSubmit');
+  const armHint = document.getElementById('sosArmHint');
+  const form = document.getElementById('sosForm');
+
+  function syncArmedState() {
+    const armed = !!confirmChk?.checked;
+    if (submitBtn) submitBtn.disabled = !armed;
+    if (armHint) {
+      armHint.innerHTML = armed
+        ? '<i class="fa-solid fa-circle-check text-success me-1"></i>SOS armed and ready to transmit.'
+        : '<i class="fa-solid fa-lock me-1"></i>Tick the confirmation box above to arm the SOS button.';
+      armHint.className = armed ? 'small text-success mb-3' : 'small text-warning mb-3';
+    }
+  }
+  confirmChk?.addEventListener('change', syncArmedState);
+  syncArmedState();
+
+  if (latInput.value && lngInput.value) {
+    document.getElementById('sosCoordText').textContent = Number(latInput.value).toFixed(5) + ', ' + Number(lngInput.value).toFixed(5);
+  }
+
+  document.getElementById('getSosLocation').addEventListener('click', function () {
+    const button = this;
+    if (!navigator.geolocation) {
+      window.TouristSafeUI?.toast('Browser geolocation is unavailable. Call 112 directly if in danger.', 'danger');
+      return;
+    }
+    button.disabled = true; button.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i>';
+    navigator.geolocation.getCurrentPosition(function (pos) {
+      latInput.value = pos.coords.latitude; lngInput.value = pos.coords.longitude; accInput.value = pos.coords.accuracy;
+      document.getElementById('sosCoordText').textContent = pos.coords.latitude.toFixed(5) + ', ' + pos.coords.longitude.toFixed(5);
+      document.getElementById('sosAccuracyText').textContent = 'Accuracy ± ' + Math.round(pos.coords.accuracy) + ' m';
+      button.disabled = false; button.innerHTML = '<i class="fa-solid fa-crosshairs"></i> Detect';
+    }, function () {
+      button.disabled = false; button.innerHTML = '<i class="fa-solid fa-crosshairs"></i> Detect';
+      window.TouristSafeUI?.toast('Unable to read GPS location. Allow location access or call 112.', 'danger');
+    }, { enableHighAccuracy: true, timeout: 15000 });
+  });
+
+  async function triggerProgrammaticSOS(sourceName) {
+    const lat = parseFloat(latInput.value) || 26.9124;
+    const lng = parseFloat(lngInput.value) || 75.7873;
+    const desc = (document.getElementById('sosDesc').value || (sourceName + ' SOS triggered')).trim();
+    const cat = document.getElementById('sosCategory').value;
+    const live = document.getElementById('sosLiveStatus');
+
+    if (!navigator.onLine && window.TouristSafeOffline) {
+      const count = window.TouristSafeOffline.queueSOS({ latitude: lat, longitude: lng, description: desc, category: cat, trigger_source: sourceName });
+      const box = document.getElementById('offlineQueueNotice');
+      box.classList.remove('d-none');
+      box.innerHTML = `<i class="fa-solid fa-plug-circle-xmark"></i><span>Offline mode: SOS queued locally (${count} pending). It will auto-sync as soon as connection returns. Call 112 directly if possible.</span>`;
+      if (live) live.textContent = 'Offline. SOS saved on this device and will sync when you reconnect. Call 112 if in immediate danger.';
+      return;
+    }
+
+    if (live) live.textContent = 'Sending emergency SOS.';
+    try {
+      const resp = await fetch('/api/emergency/sos', {
+        method: 'POST', credentials: 'same-origin',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ latitude: lat, longitude: lng, accuracy: parseFloat(accInput.value) || null, description: desc, trigger_source: sourceName, emergency_category: cat, confirm: true }),
+      });
+      const data = await resp.json();
+      if (resp.ok && data.detail_url) {
+        if (live) live.textContent = 'SOS sent. Opening live tracking.';
+        window.location.href = data.detail_url;
+      } else {
+        if (live) live.textContent = 'SOS failed: ' + (data.error || 'unknown error') + '. Call 112 if in immediate danger.';
+        window.TouristSafeUI?.toast(data.error || 'Could not send SOS.', 'danger');
+      }
+    } catch (error) {
+      if (live) live.textContent = 'Network error. SOS could not be sent. Call 112 if in immediate danger.';
+      window.TouristSafeUI?.toast('Network error. Could not send SOS. Call 112 if in danger.', 'danger');
+    }
+  }
+
+  document.getElementById('oneTapFastBtn').addEventListener('click', () => {
+    window.TouristSafeUI.confirm(
+      'Confirm One-Tap Express SOS',
+      'Send an immediate SOS alert with your current GPS coordinates to Command Admins and configured contacts?',
+      () => triggerProgrammaticSOS('one_tap'),
+      'Send SOS Now',
+      'btn-danger'
+    );
+  });
+
+  // Intercept standard submit if offline
+  form.addEventListener('submit', (e) => {
+    if (!navigator.onLine && window.TouristSafeOffline) {
+      e.preventDefault();
+      triggerProgrammaticSOS(triggerInput.value || 'offline_sync');
+    }
+  });
+
+  // Voice-Activated SOS
+  const voiceBtn = document.getElementById('voiceSosBtn');
+  const voiceStatus = document.getElementById('voiceSosStatus');
+  const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+  let rec = null;
+  if (voiceBtn) {
+    if (!SpeechRec) {
+      voiceBtn.disabled = true;
+      voiceStatus.textContent = 'Web Speech API unavailable in this browser.';
+    } else {
+      voiceBtn.addEventListener('click', () => {
+        if (rec) { rec.stop(); rec = null; voiceBtn.textContent = 'Start Listening'; voiceStatus.textContent = 'Voice trigger paused.'; return; }
+        rec = new SpeechRec();
+        rec.continuous = true;
+        rec.interimResults = false;
+        rec.lang = 'en-IN';
+        rec.onresult = (ev) => {
+          const text = ev.results[ev.results.length - 1][0].transcript.toLowerCase();
+          voiceStatus.textContent = 'Heard: "' + text + '"';
+          if (/(help|emergency|sos|danger|bachao|madad)/.test(text)) {
+            rec.stop(); rec = null;
+            document.getElementById('sosDesc').value = 'Voice-activated SOS: ' + text;
+            triggerProgrammaticSOS('voice');
+          }
+        };
+        rec.start();
+        voiceBtn.textContent = 'Stop Listening';
+        voiceStatus.textContent = 'Listening for "help", "emergency", "SOS", or "bachao"…';
+      });
+    }
+  }
+
+  // Shake-to-Alert
+  const shakeToggle = document.getElementById('shakeSosToggle');
+  const countdownBox = document.getElementById('shakeCountdownBox');
+  const secSpan = document.getElementById('shakeSeconds');
+  let shakeTimer = null;
+  let lastShake = 0;
+
+  function cancelShake() {
+    if (shakeTimer) { clearInterval(shakeTimer); shakeTimer = null; }
+    countdownBox.classList.add('d-none');
+  }
+  document.getElementById('cancelShakeBtn').addEventListener('click', cancelShake);
+
+  window.addEventListener('devicemotion', (ev) => {
+    if (!shakeToggle || !shakeToggle.checked || shakeTimer) return;
+    const acc = ev.accelerationIncludingGravity || ev.acceleration;
+    if (!acc) return;
+    const mag = Math.hypot(acc.x || 0, acc.y || 0, acc.z || 0);
+    if (mag > 26 && Date.now() - lastShake > 1500) {
+      lastShake = Date.now();
+      let left = 5;
+      secSpan.textContent = left;
+      countdownBox.classList.remove('d-none');
+      shakeTimer = setInterval(() => {
+        left -= 1;
+        secSpan.textContent = left;
+        if (left <= 0) {
+          cancelShake();
+          triggerProgrammaticSOS('shake');
+        }
+      }, 1000);
+    }
+  });
+
+  {% if not has_coords %}
+  document.getElementById('getSosLocation').click();
+  {% endif %}
+})();
+</script>
+{% endblock %}

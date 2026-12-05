@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block title %}My Alerts{% endblock %}
+{% block page_title %}Emergency Alert History{% endblock %}
+{% block page_subtitle %}Complete record of alerts you have raised{% endblock %}
+{% block content %}
+<div class="card-soft">
+  <div class="card-header"><i class="fa-solid fa-clock-rotate-left me-2 text-primary"></i>{{ alerts|length }} alert(s)</div>
+  <div class="card-body p-0">
+    {% if alerts %}
+      <div class="table-responsive"><table class="table-app">
+        <thead><tr><th>Incident ID</th><th>Reported</th><th>Location</th><th>Risk at alert</th><th>Status</th><th></th></tr></thead>
+        <tbody>
+        {% for a in alerts %}
+          <tr>
+            <td><strong>{{ a.incident_id }}</strong><div class="field-hint">{{ a.description or 'No description' }}</div></td>
+            <td>{{ a.reported_at|datetime_short }}</td>
+            <td class="small">{{ '%.5f'|format(a.latitude) }}, {{ '%.5f'|format(a.longitude) }}</td>
+            <td><span class="badge-soft {{ a.risk_category_at_alert|lower }}">{{ a.risk_category_at_alert }}</span></td>
+            <td><span class="badge-soft {{ a.status|lower|replace(' ', '-') }}">{{ a.status }}</span></td>
+            <td><a class="btn btn-sm btn-soft" href="{{ url_for('emergency.alert_detail', alert_id=a.id) }}">View</a></td>
+          </tr>
+        {% endfor %}
+        </tbody>
+      </table></div>
+    {% else %}
+      <div class="p-5 text-center text-muted"><i class="fa-solid fa-shield-heart fa-2x mb-3 d-block"></i>No emergency alerts recorded.<br><a href="{{ url_for('emergency.sos_page') }}" class="btn btn-sm btn-outline-primary mt-3">Open SOS page</a></div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

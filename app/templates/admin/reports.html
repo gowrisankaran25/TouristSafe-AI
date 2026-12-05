@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% from 'admin/_pagination.html' import render_pagination with context %}
+{% block title %}Incident Reports{% endblock %}
+{% block page_title %}Incident Reports{% endblock %}
+{% block page_subtitle %}Generated and edited from incident management{% endblock %}
+{% block content %}
+<div class="table-toolbar">
+  <form method="GET" action="{{ url_for('admin.reports') }}" role="search">
+    <input type="search" name="q" value="{{ q }}" class="form-control form-control-sm" placeholder="Search report code, title or incident ID" aria-label="Search reports">
+    <button class="btn btn-sm btn-primary"><i class="fa-solid fa-magnifying-glass me-1"></i>Search</button>
+    {% if q %}<a class="btn btn-sm btn-soft" href="{{ url_for('admin.reports') }}">Reset</a>{% endif %}
+  </form>
+  <span class="small text-muted">{{ pagination.total }} report(s)</span>
+</div>
+<div class="card-soft"><div class="card-header"><i class="fa-solid fa-file-lines me-2 text-primary"></i>{{ pagination.total }} report(s)</div><div class="card-body p-0">
+  {% if reports %}<div class="table-responsive"><table class="table-app"><thead><tr><th>Report</th><th>Incident</th><th>Status</th><th>Created</th><th></th></tr></thead><tbody>
+    {% for r in reports %}<tr><td><strong>{{ r.report_code }}</strong><div class="field-hint">{{ r.title }}</div></td><td>{{ r.alert.incident_id }}</td><td><span class="badge-soft {{ 'low' if r.status == 'Final' else 'medium' }}">{{ r.status }}</span></td><td>{{ r.created_at|datetime_short }}</td><td><a class="btn btn-sm btn-soft" href="{{ url_for('admin.print_report', alert_id=r.sos_alert_id) }}" target="_blank" rel="noopener">Open</a></td></tr>{% endfor %}
+  </tbody></table></div>{% else %}<div class="p-4 text-muted small">No reports match this search. Create one from an incident's detail page.</div>{% endif %}
+</div>
+{{ render_pagination(pagination) }}
+</div>
+{% endblock %}

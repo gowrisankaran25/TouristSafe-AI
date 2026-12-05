@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% from 'admin/_pagination.html' import render_pagination with context %}
+{% block title %}Incident Management{% endblock %}
+{% block page_title %}Incident Management{% endblock %}
+{% block page_subtitle %}Acknowledge, assign and track every emergency alert{% endblock %}
+{% block content %}
+<div class="card-soft mb-4"><div class="card-body">
+  <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+    <span class="small fw-semibold me-1">Status:</span>
+    <a class="btn btn-sm {{ 'btn-primary' if not status_filter else 'btn-soft' }}" href="{{ url_for('admin.incidents', q=q, severity=severity_filter) }}">All</a>
+    {% for s in statuses %}<a class="btn btn-sm {{ 'btn-primary' if status_filter == s else 'btn-soft' }}" href="{{ url_for('admin.incidents', status=s, q=q, severity=severity_filter) }}">{{ s }}</a>{% endfor %}
+  </div>
+  <form method="GET" action="{{ url_for('admin.incidents') }}" class="d-flex flex-wrap gap-2" role="search">
+    <input type="hidden" name="status" value="{{ status_filter }}">
+    <select name="severity" class="form-select form-select-sm" style="width:auto" aria-label="Filter by severity">
+      <option value="">All Severities</option>
+      {% for level in ['Critical', 'High', 'Medium', 'Low'] %}
+      <option value="{{ level }}" {{ 'selected' if severity_filter == level }}>{{ level }}</option>
+      {% endfor %}
+    </select>
+    <input type="search" name="q" value="{{ q }}" class="form-control form-control-sm" style="max-width:280px" placeholder="Search ID, tourist or category…" aria-label="Search incidents">
+    <button class="btn btn-sm btn-primary"><i class="fa-solid fa-magnifying-glass me-1"></i>Filter</button>
+    {% if q or severity_filter or status_filter %}<a class="btn btn-sm btn-soft" href="{{ url_for('admin.incidents') }}">Reset</a>{% endif %}
+  </form>
+</div></div>
+<div class="card-soft">
+  <div class="card-header"><i class="fa-solid fa-triangle-exclamation me-2 text-danger"></i>{{ pagination.total }} incident(s)</div>
+  <div class="card-body p-0">
+    {% if alerts %}<div class="table-responsive"><table class="table-app">
+      <thead><tr><th>Incident</th><th>Tourist</th><th>Triage</th><th>Reported</th><th>Risk</th><th>Team</th><th>Status</th><th></th></tr></thead><tbody id="incidentsTableBody">
+      {% for a in alerts %}<tr>
+        <td><strong class="mono-telemetry">{{ a.incident_id }}</strong>{% if a.escalated %} <span class="badge-soft danger">L{{ a.escalation_level }}</span>{% endif %}<div class="field-hint">{{ a.trigger_source }} · {{ a.description or 'No description' }}</div></td>
+        <td>{{ a.tourist.display_name }}</td>
+        <td><span class="badge-soft neutral">{{ a.emergency_category }}</span> <span class="badge-soft {{ a.severity_level|lower }}">{{ a.severity_level }}</span></td>
+        <td>{{ a.reported_at|datetime_short }}</td>
+        <td><span class="badge-soft {{ a.risk_category_at_alert|lower }}">{{ a.risk_category_at_alert }}</span></td>
+        <td>{{ a.rescue_team.team_code if a.rescue_team else '—' }}</td>
+        <td><span class="badge-soft {{ a.status|lower|replace(' ', '-') }}">{{ a.status }}</span></td>
+        <td><a class="btn btn-sm btn-primary" href="{{ url_for('admin.incident_detail', alert_id=a.id) }}">Manage</a></td>
+      </tr>{% endfor %}
+      </tbody></table></div>
+    {% else %}<div class="p-4 text-muted small">No incidents match this filter.</div>{% endif %}
+  </div>
+  {{ render_pagination(pagination) }}
+</div>
+{% endblock %}

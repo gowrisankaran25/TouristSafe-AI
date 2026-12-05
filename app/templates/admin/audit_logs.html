@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% from 'admin/_pagination.html' import render_pagination with context %}
+{% block title %}Security Audit Logs{% endblock %}
+{% block page_title %}Security &amp; Compliance Audit Trail{% endblock %}
+{% block page_subtitle %}Append-only log of authentication, consent, SOS, assignment &amp; admin actions{% endblock %}
+{% block content %}
+<div class="table-toolbar">
+  <form method="GET" action="{{ url_for('admin.audit_logs') }}" role="search">
+    <input type="text" name="action" class="form-control form-control-sm" value="{{ action_filter }}" placeholder="Filter by action (e.g. sos, login)" aria-label="Filter by action">
+    <input type="search" name="q" class="form-control form-control-sm" value="{{ q }}" placeholder="Search entity or details" aria-label="Search audit details">
+    <button class="btn btn-sm btn-primary"><i class="fa-solid fa-magnifying-glass me-1"></i>Filter</button>
+    {% if action_filter or q %}<a href="{{ url_for('admin.audit_logs') }}" class="btn btn-sm btn-soft">Reset</a>{% endif %}
+  </form>
+  <span class="small text-muted">Page {{ pagination.page }} of {{ pagination.pages or 1 }}</span>
+</div>
+
+<div class="card-soft">
+  <div class="card-body p-0">
+    {% if logs %}
+    <div class="table-responsive"><table class="table-app">
+      <thead><tr><th>Action</th><th>Entity</th><th>Details</th><th>Actor</th><th>IP</th><th>Timestamp</th></tr></thead>
+      <tbody>
+      {% for log in logs %}
+        <tr>
+          <td><strong>{{ log.action }}</strong></td>
+          <td class="small">{{ log.entity_type }} {{ log.entity_id }}</td>
+          <td class="small">{{ log.details }}</td>
+          <td class="small">{{ log.actor.username if log.actor else 'System' }}</td>
+          <td class="small text-muted">{{ log.ip_address or '—' }}</td>
+          <td class="small">{{ log.created_at|datetime_short }}</td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table></div>
+    {% else %}<div class="p-4 text-muted small">No audit entries match this filter.</div>{% endif %}
+  </div>
+  {{ render_pagination(pagination) }}
+</div>
+{% endblock %}

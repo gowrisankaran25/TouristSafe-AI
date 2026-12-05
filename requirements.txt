@@ -1,0 +1,23 @@
+Flask>=3.0,<4.0
+Flask-SQLAlchemy>=3.1,<4.0
+Flask-Login>=0.6.3,<1.0
+Flask-WTF>=1.2,<2.0
+Flask-SocketIO>=5.3,<6.0
+Flask-Mail>=0.9.1
+Flask-Migrate>=4.0,<5.0
+Werkzeug>=3.0,<4.0
+WTForms>=3.1
+email-validator>=2.1
+python-dotenv>=1.0
+requests>=2.31
+scikit-learn>=1.3
+numpy>=1.24
+joblib>=1.3
+pillow>=10.0
+opencv-python>=4.9
+pytest>=8.0
+# Optional production database & ML/server extras:
+# tensorflow>=2.16             # Optional deep-learning adapter (requires Python 3.9-3.12)
+# psycopg[binary]>=3.1        # PostgreSQL
+# PyMySQL>=1.1                # MySQL / MariaDB
+# gunicorn>=22.0              # Linux production WSGI server (with gevent/eventlet for SocketIO)

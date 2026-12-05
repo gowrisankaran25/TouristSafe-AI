@@ -1,0 +1,26 @@
+{% macro render_pagination(pagination) %}
+{% if pagination and pagination.pages > 1 %}
+<nav class="pagination-wrap" aria-label="Pagination">
+  <span class="small text-muted">Showing {{ pagination.first }}–{{ pagination.last }} of {{ pagination.total }}</span>
+  <ul class="pagination pagination-sm">
+    <li class="page-item {{ 'disabled' if not pagination.has_prev }}">
+      {% if pagination.has_prev %}<a class="page-link" href="{{ page_url(pagination.prev_num) }}" aria-label="Previous page">Previous</a>
+      {% else %}<span class="page-link">Previous</span>{% endif %}
+    </li>
+    {% for p in pagination.iter_pages(left_edge=1, left_current=2, right_current=2, right_edge=1) %}
+      {% if p %}
+        <li class="page-item {{ 'active' if p == pagination.page }}" {% if p == pagination.page %}aria-current="page"{% endif %}>
+          <a class="page-link" href="{{ page_url(p) }}">{{ p }}</a>
+        </li>
+      {% else %}
+        <li class="page-item disabled"><span class="page-link">…</span></li>
+      {% endif %}
+    {% endfor %}
+    <li class="page-item {{ 'disabled' if not pagination.has_next }}">
+      {% if pagination.has_next %}<a class="page-link" href="{{ page_url(pagination.next_num) }}" aria-label="Next page">Next</a>
+      {% else %}<span class="page-link">Next</span>{% endif %}
+    </li>
+  </ul>
+</nav>
+{% endif %}
+{% endmacro %}

@@ -1,0 +1,91 @@
+{% extends "base.html" %}
+{% block title %}Offline Emergency Assistance{% endblock %}
+{% block page_title %}Offline Emergency Assistance{% endblock %}
+{% block page_subtitle %}Emergency card, survival helplines &amp; local SOS queue when internet is unavailable{% endblock %}
+{% block content %}
+<div class="row g-4">
+  <div class="col-lg-6">
+    <div class="card-soft mb-4">
+      <div class="card-header"><i class="fa-solid fa-plug-circle-xmark me-2 text-warning"></i>Offline SOS Request Queue</div>
+      <div class="card-body small">
+        <p class="text-muted">If your mobile network drops, queue an SOS locally in browser storage. It automatically transmits via <code>/api/emergency/sync-offline</code> the instant connectivity returns.</p>
+        <div class="mb-3">
+          <label class="form-label" for="offlineSosDesc">Emergency Note</label>
+          <input type="text" id="offlineSosDesc" class="form-control" value="Offline SOS — need assistance">
+        </div>
+        <div class="d-flex gap-2 mb-3">
+          <button type="button" id="queueOfflineBtn" class="btn btn-danger"><i class="fa-solid fa-floppy-disk me-1"></i>Queue Offline SOS</button>
+          <button type="button" id="syncNowBtn" class="btn btn-primary"><i class="fa-solid fa-rotate me-1"></i>Sync Queue Now</button>
+        </div>
+        <div id="offlineQueueList" class="text-muted" aria-live="polite">Checking local queue…</div>
+      </div>
+    </div>
+
+    <div class="card-soft">
+      <div class="card-header"><i class="fa-solid fa-phone-volume me-2 text-danger"></i>India National &amp; Tourist Helplines</div>
+      <div class="card-body p-0">
+        <div class="table-responsive"><table class="table-app">
+          <tbody>
+            <tr><td><strong>National Emergency (Police/Fire/Medical)</strong></td><td><a href="tel:112" class="btn btn-sm btn-danger">112</a></td></tr>
+            <tr><td><strong>Police</strong></td><td><a href="tel:100" class="btn btn-sm btn-soft">100</a></td></tr>
+            <tr><td><strong>Ambulance</strong></td><td><a href="tel:108" class="btn btn-sm btn-soft">108</a></td></tr>
+            <tr><td><strong>Women Helpline</strong></td><td><a href="tel:1091" class="btn btn-sm btn-soft">1091</a></td></tr>
+            <tr><td><strong>Tourist Helpline (24x7 Multilingual)</strong></td><td><a href="tel:1363" class="btn btn-sm btn-soft">1363</a></td></tr>
+          </tbody>
+        </table></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-lg-6">
+    <div class="card-soft">
+      <div class="card-header"><i class="fa-solid fa-id-card me-2 text-info"></i>Cached Survival &amp; ICE Summary</div>
+      <div class="card-body small">
+        <div class="mb-2"><strong>Name:</strong> {{ current_user.display_name }} (<span class="mono-telemetry">{{ profile.digital_safety_id }}</span>)</div>
+        <div class="mb-2"><strong>Blood Group:</strong> {{ current_user.blood_group or 'Unknown' }}</div>
+        <div class="mb-2"><strong>Allergies / Conditions:</strong> {{ profile.allergies or 'None listed' }} / {{ profile.emergency_conditions or 'None listed' }}</div>
+        <hr>
+        <div class="fw-bold mb-2">Emergency Contacts</div>
+        {% if contacts %}
+          {% for c in contacts %}
+            <div class="d-flex justify-content-between py-1 border-bottom" style="border-color:var(--line) !important">
+              <span>{{ c.name }} ({{ c.relationship }})</span>
+              <a href="tel:{{ c.phone }}">{{ c.phone }}</a>
+            </div>
+          {% endfor %}
+        {% else %}
+          <div class="text-muted">No emergency contacts saved yet.</div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>
+(function () {
+  function renderQueue() {
+    const el = document.getElementById('offlineQueueList');
+    const q = window.TouristSafeOffline ? window.TouristSafeOffline.getQueue() : [];
+    if (!q.length) { el.innerHTML = '<div class="notice success"><i class="fa-solid fa-check"></i><span>No pending offline SOS events.</span></div>'; return; }
+    el.innerHTML = `<div class="notice warn"><i class="fa-solid fa-clock"></i><span><strong>${q.length}</strong> offline SOS event(s) awaiting sync.</span></div>`;
+  }
+  document.getElementById('queueOfflineBtn').addEventListener('click', () => {
+    const desc = document.getElementById('offlineSosDesc').value;
+    window.TouristSafeOffline.queueSOS({
+      latitude: {{ current_user.last_latitude or 26.9124 }},
+      longitude: {{ current_user.last_longitude or 75.7873 }},
+      description: desc,
+    });
+    renderQueue();
+    window.TouristSafeUI?.toast('Offline SOS queued locally.', 'info');
+  });
+  document.getElementById('syncNowBtn').addEventListener('click', async () => {
+    await window.TouristSafeOffline.sync();
+    renderQueue();
+  });
+  window.addEventListener('touristsafe:offline-synced', renderQueue);
+  renderQueue();
+})();
+</script>
+{% endblock %}

@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block title %}Edit Contact{% endblock %}
+{% block page_title %}Edit Emergency Contact{% endblock %}
+{% block page_subtitle %}Update {{ contact.name }}'s details{% endblock %}
+{% block content %}
+<div class="row justify-content-center"><div class="col-lg-6">
+  <div class="card-soft"><div class="card-header"><i class="fa-solid fa-pen me-2 text-primary"></i>Contact details</div><div class="card-body">
+    <form method="POST" novalidate>
+      {{ form.hidden_tag() }}
+      <div class="mb-3">{{ form.name.label(class="form-label") }}{{ form.name(class="form-control") }}{% for e in form.name.errors %}<div class="invalid-feedback d-block">{{ e }}</div>{% endfor %}</div>
+      <div class="mb-3">{{ form.phone.label(class="form-label") }}{{ form.phone(class="form-control") }}{% for e in form.phone.errors %}<div class="invalid-feedback d-block">{{ e }}</div>{% endfor %}</div>
+      <div class="mb-3">{{ form.relationship.label(class="form-label") }}{{ form.relationship(class="form-select") }}</div>
+      <div class="form-check mb-2">{{ form.is_primary(class="form-check-input") }} {{ form.is_primary.label(class="form-check-label") }}</div>
+      <div class="form-check mb-3">{{ form.notify_by_email(class="form-check-input") }} {{ form.notify_by_email.label(class="form-check-label") }}</div>
+      <div class="mb-3">{{ form.email.label(class="form-label") }}{{ form.email(class="form-control") }}{% for e in form.email.errors %}<div class="invalid-feedback d-block">{{ e }}</div>{% endfor %}</div>
+      <div class="d-flex gap-2"><button class="btn btn-primary">Save changes</button><a href="{{ url_for('tourist.contacts') }}" class="btn btn-soft">Cancel</a></div>
+    </form>
+  </div></div>
+</div></div>
+{% endblock %}

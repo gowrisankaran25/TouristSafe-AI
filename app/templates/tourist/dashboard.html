@@ -1,0 +1,192 @@
+{% extends "base.html" %}
+{% block title %}Tourist Dashboard{% endblock %}
+{% block page_title %}Welcome back, {{ current_user.display_name }}{% endblock %}
+{% block page_subtitle %}Safety ID <span class="mono-telemetry">{{ profile.digital_safety_id }}</span> · Predictive protection &amp; emergency response{% endblock %}
+{% block content %}
+{% set score_val = safety_summary.safety_score if safety_summary else 0 %}
+{% set ring_color = '#22c55e' if score_val >= 68 else ('#f59e0b' if score_val >= 42 else '#ef4444') %}
+<div class="row g-3 mb-4">
+  <div class="col-md-6 col-xl-3">
+    <div class="stat-card">
+      {% if safety_summary %}
+        <div class="risk-score-circle sm" style="--pct: {{ score_val|round|int }}; --ring-color: {{ ring_color }}">
+          <div class="risk-score-inner"><strong>{{ score_val|round|int }}</strong></div>
+        </div>
+      {% else %}
+        <div class="stat-icon blue"><i class="fa-solid fa-shield-halved"></i></div>
+      {% endif %}
+      <div>
+        <div class="stat-label">Predictive Safety Score</div>
+        <div class="stat-value" style="font-size:20px">{{ (safety_summary.safety_score|string ~ '/100') if safety_summary else 'Standby' }}</div>
+        <div class="stat-sub">{{ (safety_summary.risk_level ~ ' risk (' ~ safety_summary.data_origin|replace('_', ' ') ~ ')') if safety_summary else 'Share location to compute score' }}</div>
+      </div>
+    </div>
+  </div>
+  <div class="col-md-6 col-xl-3">
+    <div class="stat-card">
+      <div class="stat-icon green"><i class="fa-solid fa-satellite-dish"></i></div>
+      <div>
+        <div class="stat-label">GPS Consent</div>
+        <div class="stat-value" style="font-size:20px">{{ 'Active' if current_user.location_sharing else 'Paused' }}</div>
+        <div class="stat-sub">{{ current_user.last_location_at|timeago if current_user.last_location_at and current_user.location_sharing else 'Off by default' }}</div>
+      </div>
+    </div>
+  </div>
+  <div class="col-md-6 col-xl-3">
+    <div class="stat-card">
+      <div class="stat-icon amber"><i class="fa-solid fa-triangle-exclamation"></i></div>
+      <div>
+        <div class="stat-label">Nearby Risk Zones</div>
+        <div class="stat-value" data-count="{{ nearby_risks|length }}">{{ nearby_risks|length }}</div>
+        <div class="stat-sub">within ~6 km · {{ geofence_events|length }} geofence log(s)</div>
+      </div>
+    </div>
+  </div>
+  <div class="col-md-6 col-xl-3">
+    <div class="stat-card">
+      <div class="stat-icon red"><i class="fa-solid fa-tower-broadcast"></i></div>
+      <div>
+        <div class="stat-label">Alerts &amp; Contacts</div>
+        <div class="stat-value" data-count="{{ current_user.sos_alerts|length }}">{{ current_user.sos_alerts|length }}</div>
+        <div class="stat-sub">{{ contacts_count }} contact(s) · <a href="{{ url_for('tourist.safety_id') }}">Safety ID</a></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-4">
+  <div class="col-xl-8">
+    <div class="card-soft mb-4">
+      <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <span><i class="fa-solid fa-map-location-dot me-2 text-info"></i>Live Safety &amp; Geofence Map</span>
+        <div class="d-flex gap-2">
+          <button type="button" id="dashMapThemeBtn" class="btn btn-sm btn-soft"><i class="fa-solid fa-sun me-1"></i>Light Map</button>
+          <a href="{{ url_for('tourist.ai_suite_page') }}" class="btn btn-sm btn-outline-primary"><i class="fa-solid fa-microchip me-1"></i>8-Module AI Suite</a>
+          <a href="{{ url_for('tourist.live_map') }}" class="btn btn-sm btn-soft">Full map <i class="fa-solid fa-arrow-right ms-1"></i></a>
+        </div>
+      </div>
+      <div class="card-body">
+        <div class="map-shell short map-dark-tiles">
+          <div id="map"></div>
+          <div class="map-overlay" aria-live="polite">
+            <div class="small text-muted mb-1">CURRENT POSITION</div>
+            {% if current_user.has_location %}
+              <strong id="coordReadout">{{ '%.5f'|format(current_user.last_latitude) }}, {{ '%.5f'|format(current_user.last_longitude) }}</strong>
+              <div class="small mt-1" id="accuracyReadout">{{ '± ' ~ current_user.last_location_accuracy|round|int ~ ' m' if current_user.last_location_accuracy else 'Accuracy unknown' }}</div>
+              <div class="small text-muted" id="lastUpdateReadout">Updated {{ current_user.last_location_at|timeago }}</div>
+            {% else %}
+              <span class="small">Location not shared. <a href="{{ url_for('tourist.live_map') }}">Enable consent</a>.</span>
+            {% endif %}
+          </div>
+        </div>
+        <div class="mt-2 small text-muted d-flex flex-wrap gap-3">
+          <span><span class="legend-dot" style="background:#22c55e"></span>Safe zone</span>
+          <span><span class="legend-dot" style="background:#ef4444"></span>High risk</span>
+          <span><span class="legend-dot" style="background:#f59e0b"></span>Medium risk</span>
+          <span><span class="legend-dot" style="background:#a855f7"></span>Restricted</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="card-soft">
+      <div class="card-header d-flex justify-content-between align-items-center">
+        <span><i class="fa-solid fa-clock-rotate-left me-2 text-info"></i>Recent Emergency Alerts</span>
+        <a href="{{ url_for('emergency.alert_history') }}" class="small">View all</a>
+      </div>
+      <div class="card-body p-0">
+        {% if recent_alerts %}
+          <div class="table-responsive"><table class="table-app">
+            <thead><tr><th>Incident</th><th>Category / Trigger</th><th>Time</th><th>Status</th><th>Action</th></tr></thead>
+            <tbody>
+            {% for alert in recent_alerts %}
+              <tr>
+                <td><strong class="mono-telemetry">{{ alert.incident_id }}</strong><br><span class="text-muted small">{{ alert.risk_category_at_alert }} risk at alert</span></td>
+                <td><span class="badge-soft neutral">{{ alert.emergency_category }}</span> <span class="badge-soft {{ alert.severity_level|lower }}">{{ alert.severity_level }}</span></td>
+                <td>{{ alert.reported_at|datetime_short }}</td>
+                <td><span class="badge-soft {{ alert.status|lower|replace(' ', '-') }}">{{ alert.status }}</span></td>
+                <td><a class="btn btn-sm btn-soft" href="{{ url_for('emergency.alert_detail', alert_id=alert.id) }}">Track</a></td>
+              </tr>
+            {% endfor %}
+            </tbody>
+          </table></div>
+        {% else %}
+          <div class="p-4 text-muted small">No emergency alerts recorded. Stay prepared and configure your contacts.</div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+
+  <div class="col-xl-4">
+    <div class="sos-panel mb-4">
+      <div class="d-flex align-items-center gap-2 mb-2"><i class="fa-solid fa-tower-broadcast fa-lg"></i><h5 class="mb-0 text-white">Emergency SOS Command</h5></div>
+      <p class="small text-white-50">Supports One-Tap, Voice-Activated, Shake-to-Alert, Evidence Upload &amp; Offline SOS queuing.</p>
+      <a href="{{ url_for('emergency.sos_page') }}" class="sos-button"><i class="fa-solid fa-hand-holding-heart me-2"></i>OPEN SOS COMMAND</a>
+      <div class="sos-check mt-3"><i class="fa-solid fa-phone-volume me-2"></i>Immediate danger in India? Call <a href="tel:112" class="text-white fw-bold">112</a> directly.</div>
+    </div>
+
+    <div class="card-soft mb-4">
+      <div class="card-header d-flex justify-content-between align-items-center">
+        <span><i class="fa-solid fa-person-dress me-2 text-info"></i>Women &amp; Solo Safety Mode</span>
+        <span class="badge-soft {{ 'low' if (profile.women_safety_mode or profile.solo_traveler_mode) else 'neutral' }}">{{ 'Active' if (profile.women_safety_mode or profile.solo_traveler_mode) else 'Off' }}</span>
+      </div>
+      <div class="card-body small">
+        <form method="POST" action="{{ url_for('tourist.update_safety_mode') }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <div class="form-check form-switch mb-2">
+            <input class="form-check-input" type="checkbox" id="womenMode" name="women_safety_mode" {{ 'checked' if profile.women_safety_mode }}>
+            <label class="form-check-label" for="womenMode">Women Safety Mode</label>
+          </div>
+          <div class="form-check form-switch mb-2">
+            <input class="form-check-input" type="checkbox" id="soloMode" name="solo_traveler_mode" {{ 'checked' if profile.solo_traveler_mode }}>
+            <label class="form-check-label" for="soloMode">Solo Traveller Check-in Alerts</label>
+          </div>
+          <div class="form-check form-switch mb-3">
+            <input class="form-check-input" type="checkbox" id="famShare" name="family_share_enabled" {{ 'checked' if profile.family_share_enabled }}>
+            <label class="form-check-label" for="famShare">Family Live Tracking Link</label>
+          </div>
+          <div class="mb-3">
+            <label class="form-label" for="checkInInterval">Check-in reminder interval</label>
+            <select class="form-select form-select-sm" id="checkInInterval" name="check_in_interval_min">
+              {% for mins in [15, 30, 60, 120] %}
+                <option value="{{ mins }}" {{ 'selected' if profile.check_in_interval_min == mins }}>Every {{ mins }} minutes</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="d-flex gap-2">
+            <button class="btn btn-sm btn-primary flex-fill" type="submit">Save Mode</button>
+            <button class="btn btn-sm btn-soft" type="submit" name="action" value="checkin"><i class="fa-solid fa-check me-1"></i>I'm Safe</button>
+          </div>
+        </form>
+        {% if profile.last_check_in_at %}<div class="field-hint mt-2">Last check-in: {{ profile.last_check_in_at|timeago }}</div>{% endif %}
+      </div>
+    </div>
+
+    <div class="card-soft mb-4">
+      <div class="card-header"><i class="fa-solid fa-lightbulb me-2 text-info"></i>Safety Recommendations</div>
+      <div class="card-body"><ul class="reason-list mb-0">{% for tip in recommendations %}<li>{{ tip }}</li>{% endfor %}</ul></div>
+    </div>
+
+    <div class="card-soft">
+      <div class="card-header d-flex justify-content-between"><span><i class="fa-solid fa-triangle-exclamation me-2 text-warning"></i>Nearby Risk &amp; Geofences</span><a href="{{ url_for('tourist.risk_page') }}" class="small">AI analysis</a></div>
+      <div class="card-body">
+        {% if nearby_risks %}
+          {% for zone, distance in nearby_risks %}
+            <div class="d-flex justify-content-between align-items-start border-bottom py-2 {{ 'border-0' if loop.last }}" style="border-color:var(--line) !important">
+              <div><strong class="small">{{ zone.name }}</strong><div class="field-hint">{{ distance }} km away</div></div>
+              <span class="badge-soft {{ zone.risk_level|lower }}">{{ zone.risk_level }}</span>
+            </div>
+          {% endfor %}
+        {% else %}
+          <p class="text-muted small mb-0">No sample risk zones near your shared location.</p>
+        {% endif %}
+        {% if unread %}<div class="notice info mt-3"><i class="fa-solid fa-bell"></i><span>{{ unread }} unread notification(s) in <a href="{{ url_for('tourist.notifications_page') }}">inbox</a>.</span></div>{% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script>window.TOURISTSAFE_MAP = { lat: {{ current_user.last_latitude or 26.9124 }}, lng: {{ current_user.last_longitude or 75.7873 }}, accuracy: {{ current_user.last_location_accuracy or 30 }} };</script>
+<script src="{{ url_for('static', filename='js/map.js') }}"></script>
+<script>window.TouristSafeUI?.bindMapThemeToggle('dashMapThemeBtn', '.map-shell');</script>
+{% endblock %}

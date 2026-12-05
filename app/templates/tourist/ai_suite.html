@@ -1,0 +1,255 @@
+{% extends "base.html" %}
+{% block title %}AI Intelligence Suite{% endblock %}
+{% block page_title %}8-Module AI Intelligence Suite{% endblock %}
+{% block page_subtitle %}Predictive Safety Score, Crime Risk, Anomaly, Crowd, Safe Route, Weather, Accident Vision &amp; Triage{% endblock %}
+{% block content %}
+<div class="notice info mb-4">
+  <i class="fa-solid fa-microchip"></i>
+  <span>Every module displays its <strong>prediction confidence</strong>, <strong>human-readable explanation</strong>, and whether it runs on <strong>demo synthetic</strong> or <strong>validated</strong> training data.</span>
+</div>
+
+<ul class="nav nav-tabs mb-4" id="aiSuiteTabs" role="tablist">
+  <li class="nav-item"><button class="nav-link active" data-bs-toggle="tab" data-bs-target="#tabScore" type="button"><i class="fa-solid fa-shield-heart me-1"></i>Safety Score &amp; Triage</button></li>
+  <li class="nav-item"><button class="nav-link" id="routeTabBtn" data-bs-toggle="tab" data-bs-target="#tabRoute" type="button"><i class="fa-solid fa-route me-1"></i>Safe Route A*</button></li>
+  <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#tabEnv" type="button"><i class="fa-solid fa-cloud-sun-rain me-1"></i>Crowd &amp; Weather</button></li>
+  <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#tabVision" type="button"><i class="fa-solid fa-camera-retro me-1"></i>Accident Vision</button></li>
+  <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#tabHistory" type="button"><i class="fa-solid fa-clock-rotate-left me-1"></i>History &amp; Trends</button></li>
+</ul>
+
+<div class="tab-content">
+  <div class="tab-pane fade show active" id="tabScore">
+    <div class="row g-4">
+      <div class="col-xl-6">
+        <div class="card-soft h-100">
+          <div class="card-header"><i class="fa-solid fa-shield-heart me-2 text-info"></i>Predictive Safety Score, Crime Risk &amp; Anomaly</div>
+          <div class="card-body">
+            <form id="suiteScoreForm" class="row g-2 mb-3">
+              <div class="col-5"><input type="number" step="any" id="suiteLat" class="form-control form-control-sm" value="{{ lat }}"></div>
+              <div class="col-5"><input type="number" step="any" id="suiteLng" class="form-control form-control-sm" value="{{ lng }}"></div>
+              <div class="col-2"><button class="btn btn-sm btn-primary w-100">Run</button></div>
+            </form>
+            <div id="suiteScoreOut" class="small text-muted" aria-live="polite">Click Run to evaluate your composite 0–100 Safety Score, Random Forest Crime Risk, and Isolation Forest Anomaly status.</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="col-xl-6">
+        <div class="card-soft h-100">
+          <div class="card-header"><i class="fa-solid fa-tags me-2 text-info"></i>Intelligent Emergency Classification (NLP Triage)</div>
+          <div class="card-body">
+            <form id="triageForm" class="d-flex gap-2 mb-3">
+              <input type="text" id="triageText" class="form-control form-control-sm" placeholder="e.g. Someone stole my bag near railway station and pushed me" required>
+              <button class="btn btn-sm btn-primary">Classify</button>
+            </form>
+            <div id="triageOut" class="small text-muted" aria-live="polite">Automatically classifies emergency category, severity level, and recommended rescue unit.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="tab-pane fade" id="tabRoute">
+    <div class="card-soft">
+      <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <span><i class="fa-solid fa-route me-2 text-info"></i>AI-Based Safe Route Recommendation (A* Risk-Weighted Pathfinding)</span>
+        <button type="button" id="suiteRouteThemeBtn" class="btn btn-sm btn-soft"><i class="fa-solid fa-sun me-1"></i>Light Map</button>
+      </div>
+      <div class="card-body">
+        <form id="suiteRouteForm" class="row g-2 mb-3">
+          <div class="col-md-2"><input type="number" step="any" id="rSLat" class="form-control form-control-sm" value="{{ lat }}" placeholder="Start Lat"></div>
+          <div class="col-md-2"><input type="number" step="any" id="rSLng" class="form-control form-control-sm" value="{{ lng }}" placeholder="Start Lng"></div>
+          <div class="col-md-2"><input type="number" step="any" id="rELat" class="form-control form-control-sm" value="26.9239" placeholder="End Lat"></div>
+          <div class="col-md-2"><input type="number" step="any" id="rELng" class="form-control form-control-sm" value="75.8267" placeholder="End Lng"></div>
+          <div class="col-md-4"><button class="btn btn-sm btn-primary w-100">Compare Fastest vs Safest Route</button></div>
+        </form>
+        <div id="suiteRouteOut" class="small text-muted mb-2" aria-live="polite"></div>
+        <div class="map-shell short map-dark-tiles" id="suiteRouteShell"><div id="routeMap"></div></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="tab-pane fade" id="tabEnv">
+    <div class="card-soft">
+      <div class="card-header"><i class="fa-solid fa-cloud-sun-rain me-2 text-info"></i>Crowd Density &amp; Weather-Based Risk (MLP Neural Net)</div>
+      <div class="card-body">
+        <div class="row g-2 mb-3">
+          <div class="col-md-2 col-6"><label class="field-hint">Zone Type</label><select id="crowdCat" class="form-select form-select-sm"><option value="tourist">Tourist Hub</option><option value="market">Market</option><option value="station">Station</option><option value="park">Park</option></select></div>
+          <div class="col-md-2 col-6"><label class="field-hint">Temp (°C)</label><input type="number" id="wTemp" class="form-control form-control-sm" value="32"></div>
+          <div class="col-md-2 col-6"><label class="field-hint">Rain (mm)</label><input type="number" id="wRain" class="form-control form-control-sm" value="0"></div>
+          <div class="col-md-2 col-6"><label class="field-hint">Wind (km/h)</label><input type="number" id="wWind" class="form-control form-control-sm" value="12"></div>
+          <div class="col-md-2 col-6"><label class="field-hint">Visibility (km)</label><input type="number" id="wVis" class="form-control form-control-sm" value="9"></div>
+          <div class="col-md-2 col-6 d-flex align-items-end"><button type="button" id="runCrowdWeatherBtn" class="btn btn-sm btn-primary w-100">Predict Both</button></div>
+        </div>
+        <div id="crowdWeatherOut" class="small text-muted" aria-live="polite">Predicts footfall crowd index (0–100) via GradientBoostingRegressor and weather hazard via MLPClassifier.</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="tab-pane fade" id="tabVision">
+    <div class="card-soft">
+      <div class="card-header"><i class="fa-solid fa-camera-retro me-2 text-info"></i>AI Image-Based Accident Detection (OpenCV + MLP)</div>
+      <div class="card-body">
+        <form id="visionForm" class="d-flex flex-wrap gap-2 mb-3">
+          <input type="file" id="visionFile" class="form-control form-control-sm" style="max-width:420px" accept=".png,.jpg,.jpeg,.webp" required>
+          <button class="btn btn-sm btn-primary">Analyze Scene Image</button>
+        </form>
+        <div id="visionOut" class="small text-muted" aria-live="polite">Upload a scene photo to screen for Traffic Accident, Fire/Smoke Hazard, or Medical/Fall indicators.</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="tab-pane fade" id="tabHistory">
+    <div class="card-soft mb-4">
+      <div class="card-header"><i class="fa-solid fa-chart-line me-2 text-info"></i>Predictive Safety Score History</div>
+      <div class="card-body">
+        {% if scores %}
+          <canvas id="safetyScoreTrendChart" height="95"></canvas>
+        {% else %}
+          <div class="text-muted small">Run the Safety Score module to start plotting your safety trend.</div>
+        {% endif %}
+      </div>
+    </div>
+    <div class="card-soft">
+      <div class="card-header"><i class="fa-solid fa-clock-rotate-left me-2 text-info"></i>Recent AI Prediction History (Persisted)</div>
+      <div class="card-body p-0">
+        {% if history %}
+          <div class="table-responsive"><table class="table-app">
+            <thead><tr><th>Module</th><th>Prediction</th><th>Confidence</th><th>Data Origin</th><th>Explanation</th><th>Time</th></tr></thead>
+            <tbody>
+            {% for p in history %}
+              <tr>
+                <td><span class="badge-soft assigned">{{ p.prediction_type }}</span></td>
+                <td><strong>{{ p.predicted_label }}</strong></td>
+                <td>{{ (p.confidence * 100)|round|int }}%</td>
+                <td><span class="badge-soft {{ 'low' if p.data_origin == 'validated_dataset' else 'medium' }}">{{ p.data_origin }}</span></td>
+                <td class="small">{{ p.explanation }}</td>
+                <td class="small">{{ p.created_at|timeago }}</td>
+              </tr>
+            {% endfor %}
+            </tbody>
+          </table></div>
+        {% else %}
+          <div class="p-4 text-muted small">Run any AI module above to start recording prediction history.</div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script>
+(function () {
+  const esc = (s) => { const d = document.createElement('div'); d.textContent = s == null ? '' : String(s); return d.innerHTML; };
+  const skeleton = '<div class="skeleton-box"></div>';
+
+  document.getElementById('suiteScoreForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const out = document.getElementById('suiteScoreOut');
+    out.innerHTML = skeleton;
+    const r = await fetch('/api/ai/safety-score', {
+      method: 'POST', credentials: 'same-origin', headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({ latitude: parseFloat(document.getElementById('suiteLat').value), longitude: parseFloat(document.getElementById('suiteLng').value) })
+    });
+    const d = await r.json();
+    if (!r.ok) { out.innerHTML = `<div class="notice warn">${esc(d.error)}</div>`; return; }
+    const ringColor = d.safety_score >= 68 ? '#22c55e' : (d.safety_score >= 42 ? '#f59e0b' : '#ef4444');
+    out.innerHTML = `<div class="risk-score-wrap mb-3">
+      <div class="risk-score-circle" style="--pct:${Math.round(d.safety_score)};--ring-color:${ringColor}"><div class="risk-score-inner"><strong>${Math.round(d.safety_score)}</strong><span>/100</span></div></div>
+      <div><div class="fw-bold fs-6">${esc(d.risk_level)} Risk · Confidence ${(d.confidence*100).toFixed(0)}%</div><div class="small text-muted">Origin: <code>${esc(d.data_origin)}</code></div><p class="small mb-0 mt-1">${esc(d.explanation)}</p></div>
+    </div><div class="notice warn"><i class="fa-solid fa-circle-info"></i><span>${esc(d.disclaimer)}</span></div>`;
+  });
+
+  document.getElementById('runCrowdWeatherBtn').addEventListener('click', async () => {
+    const lat = parseFloat(document.getElementById('suiteLat').value);
+    const lng = parseFloat(document.getElementById('suiteLng').value);
+    const out = document.getElementById('crowdWeatherOut');
+    out.innerHTML = skeleton;
+    const [cr, wr] = await Promise.all([
+      fetch('/api/ai/crowd-density', { method: 'POST', credentials: 'same-origin', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({ latitude: lat, longitude: lng, zone_category: document.getElementById('crowdCat').value }) }).then(x => x.json()),
+      fetch('/api/ai/weather-risk', { method: 'POST', credentials: 'same-origin', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({ latitude: lat, longitude: lng, temp_c: document.getElementById('wTemp').value, rain_mm: document.getElementById('wRain').value, wind_kmh: document.getElementById('wWind').value, visibility_km: document.getElementById('wVis').value }) }).then(x => x.json()),
+    ]);
+    out.innerHTML = `<div class="notice info mb-2"><div><strong>Crowd:</strong> ${esc(cr.density_level)} (${cr.density_index}/100, conf ${(cr.confidence*100).toFixed(0)}%) — ${esc(cr.advice)}</div></div>
+      <div class="notice ${wr.weather_risk_level === 'Low' ? 'success' : 'warn'}"><div><strong>Weather:</strong> ${esc(wr.weather_risk_level)} Risk (conf ${(wr.confidence*100).toFixed(0)}%, source=${esc(wr.input_source)}) — ${esc(wr.explanation)}</div></div>`;
+  });
+
+  document.getElementById('visionForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const out = document.getElementById('visionOut');
+    const fd = new FormData();
+    fd.append('image', document.getElementById('visionFile').files[0]);
+    out.innerHTML = skeleton;
+    const r = await fetch('/api/ai/accident-detect', { method: 'POST', credentials: 'same-origin', body: fd });
+    const d = await r.json();
+    if (!r.ok) { out.innerHTML = `<div class="notice warn">${esc(d.error)}</div>`; return; }
+    out.innerHTML = `<div class="notice ${d.accident_detected ? 'danger' : 'success'}"><div><strong>${esc(d.predicted_class)}</strong> · Confidence ${(d.confidence*100).toFixed(1)}% · Severity: ${esc(d.severity)}<br>${esc(d.explanation)}<br><small>${esc(d.disclaimer)}</small></div></div>`;
+  });
+
+  document.getElementById('triageForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const out = document.getElementById('triageOut');
+    out.innerHTML = skeleton;
+    const r = await fetch('/api/ai/classify-emergency', {
+      method: 'POST', credentials: 'same-origin', headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({ description: document.getElementById('triageText').value })
+    });
+    const d = await r.json();
+    out.innerHTML = `<div class="notice info"><div>Category: <strong>${esc(d.category)}</strong> · Severity: <strong>${esc(d.severity)}</strong> · Unit: <strong>${esc(d.recommended_unit)}</strong> (${(d.confidence*100).toFixed(0)}%)<br>${esc(d.explanation)}</div></div>`;
+  });
+
+  let routeMap = null, rLayer = null;
+  if (typeof L !== 'undefined' && document.getElementById('routeMap')) {
+    routeMap = L.map('routeMap').setView([{{ lat }}, {{ lng }}], 13);
+    L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', { attribution: '&copy; OpenStreetMap' }).addTo(routeMap);
+    rLayer = L.layerGroup().addTo(routeMap);
+  }
+  document.getElementById('routeTabBtn')?.addEventListener('shown.bs.tab', () => { if (routeMap) routeMap.invalidateSize(); });
+  window.TouristSafeUI?.bindMapThemeToggle('suiteRouteThemeBtn', '#suiteRouteShell');
+
+  document.getElementById('suiteRouteForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const out = document.getElementById('suiteRouteOut');
+    out.innerHTML = skeleton;
+    const r = await fetch('/api/ai/safe-route', {
+      method: 'POST', credentials: 'same-origin', headers: {'Content-Type': 'application/json'},
+      body: JSON.stringify({
+        start_lat: parseFloat(document.getElementById('rSLat').value),
+        start_lng: parseFloat(document.getElementById('rSLng').value),
+        end_lat: parseFloat(document.getElementById('rELat').value),
+        end_lng: parseFloat(document.getElementById('rELng').value),
+      })
+    });
+    const d = await r.json();
+    if (!r.ok) { out.innerHTML = `<div class="notice warn">${esc(d.error)}</div>`; return; }
+    out.innerHTML = `<div class="notice success"><div>${esc(d.explanation)} · <strong>${d.risk_reduction_pct}% lower risk</strong></div></div>`;
+    if (routeMap && rLayer) {
+      routeMap.invalidateSize();
+      rLayer.clearLayers();
+      L.polyline(d.fastest_route.waypoints, { color: '#f59e0b', dashArray: '6,6', weight: 3 }).addTo(rLayer);
+      const safeLine = L.polyline(d.safest_route.waypoints, { color: '#22c55e', weight: 5 }).addTo(rLayer);
+      routeMap.fitBounds(safeLine.getBounds().pad(0.2));
+    }
+  });
+
+  {% if scores %}
+  if (typeof Chart !== 'undefined' && document.getElementById('safetyScoreTrendChart')) {
+    const chartTheme = window.TouristSafeTheme ? window.TouristSafeTheme.chartTheme() : { color: '#94a3b8', borderColor: 'rgba(148,163,184,0.14)' };
+    Chart.defaults.color = chartTheme.color;
+    Chart.defaults.borderColor = chartTheme.borderColor;
+    new Chart(document.getElementById('safetyScoreTrendChart'), {
+      type: 'line',
+      data: {
+        labels: {{ scores|reverse|map(attribute='calculated_at')|map('datetime_short')|list|tojson }},
+        datasets: [{
+          label: 'Safety Score (0-100)',
+          data: {{ scores|reverse|map(attribute='score')|list|tojson }},
+          borderColor: '#22c55e', backgroundColor: 'rgba(34,197,94,0.16)', fill: true, tension: 0.35, pointRadius: 4
+        }]
+      },
+      options: { responsive: true, scales: { y: { min: 0, max: 100 } }, plugins: { legend: { display: false } } }
+    });
+  }
+  {% endif %}
+})();
+</script>
+{% endblock %}

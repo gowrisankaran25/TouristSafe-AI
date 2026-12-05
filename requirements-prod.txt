@@ -1,0 +1,7 @@
+# Production-only dependencies (not required for local development on Windows).
+# Installed by render.yaml / Dockerfile in addition to requirements.txt.
+
+gunicorn>=22.0
+gevent>=24.2
+gevent-websocket>=0.10.1
+psycopg[binary]>=3.1

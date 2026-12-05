@@ -1,0 +1,96 @@
+{% extends "auth/auth_base.html" %}
+{% block title %}Register{% endblock %}
+{% block subtitle %}Join the TouristSafe AI safety network{% endblock %}
+{% block auth_content %}
+<h4 class="mb-1">Create your tourist account</h4>
+<p class="text-muted small mb-3">Registration takes less than a minute. Location sharing stays off until you turn it on.</p>
+{% if qr_ref %}
+  <div class="notice info mb-3"><i class="fa-solid fa-qrcode"></i><span>QR Registration Active · Hub/Invite: <strong>{{ qr_ref }}</strong></span></div>
+{% endif %}
+<form method="POST" novalidate>
+  {{ form.hidden_tag() }}
+  <input type="hidden" name="qr_ref" value="{{ qr_ref or '' }}">
+  <div class="row g-3">
+    <div class="col-md-6">
+      {{ form.username.label(class="form-label") }}{{ form.username(class="form-control", placeholder="choose a username") }}
+      {% for error in form.username.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
+    </div>
+    <div class="col-md-6">
+      {{ form.email.label(class="form-label") }}{{ form.email(class="form-control", placeholder="you@example.com") }}
+      {% for error in form.email.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
+    </div>
+    <div class="col-md-6">
+      {{ form.full_name.label(class="form-label") }}{{ form.full_name(class="form-control", placeholder="Full name") }}
+      {% for error in form.full_name.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
+    </div>
+    <div class="col-md-6">
+      {{ form.phone.label(class="form-label") }}{{ form.phone(class="form-control", placeholder="+91 98765 43210") }}
+      {% for error in form.phone.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
+    </div>
+    <div class="col-md-6">
+      {{ form.password.label(class="form-label") }}
+      <div class="input-group">
+        {{ form.password(class="form-control", id="regPassword", placeholder="At least 8 characters") }}
+        <button type="button" class="btn btn-soft" data-toggle-password="regPassword" aria-label="Toggle password visibility"><i class="fa-regular fa-eye"></i></button>
+      </div>
+      <div class="pw-strength"><div class="pw-strength-bar" id="pwStrengthBar"></div></div>
+      <div class="field-hint mt-1" id="pwStrengthText">Minimum 8 characters</div>
+      {% for error in form.password.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
+    </div>
+    <div class="col-md-6">
+      {{ form.confirm_password.label(class="form-label") }}
+      <div class="input-group">
+        {{ form.confirm_password(class="form-control", id="regConfirm", placeholder="Repeat password") }}
+        <button type="button" class="btn btn-soft" data-toggle-password="regConfirm" aria-label="Toggle confirm password visibility"><i class="fa-regular fa-eye"></i></button>
+      </div>
+      <div class="field-hint mt-1" id="pwMatchText"></div>
+      {% for error in form.confirm_password.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
+    </div>
+    <div class="col-md-6">
+      {{ form.blood_group.label(class="form-label") }}{{ form.blood_group(class="form-select") }}
+    </div>
+    <div class="col-md-6">
+      {{ form.preferred_language.label(class="form-label") }}{{ form.preferred_language(class="form-select") }}
+    </div>
+    <div class="col-12">
+      <label class="small d-flex gap-2 align-items-start">{{ form.accept_privacy(class="form-check-input mt-1") }} <span>{{ form.accept_privacy.label.text }}</span></label>
+      {% for error in form.accept_privacy.errors %}<div class="invalid-feedback d-block">{{ error }}</div>{% endfor %}
+    </div>
+  </div>
+  {{ form.submit(class="btn btn-primary w-100 py-2 mt-4") }}
+</form>
+<p class="text-center text-muted small mt-3 mb-0">Already registered? <a href="{{ url_for('auth.login') }}">Log in</a></p>
+{% endblock %}
+{% block auth_scripts %}
+<script>
+(function () {
+  const pw = document.getElementById('regPassword');
+  const cf = document.getElementById('regConfirm');
+  const bar = document.getElementById('pwStrengthBar');
+  const txt = document.getElementById('pwStrengthText');
+  const matchTxt = document.getElementById('pwMatchText');
+  function updateStrength() {
+    const v = pw.value || '';
+    let score = 0;
+    if (v.length >= 8) score++;
+    if (/[A-Z]/.test(v) && /[a-z]/.test(v)) score++;
+    if (/[0-9]/.test(v)) score++;
+    if (/[^A-Za-z0-9]/.test(v)) score++;
+    const pct = [0, 25, 50, 75, 100][score];
+    const colors = ['#64748b', '#ef4444', '#f59e0b', '#38bdf8', '#22c55e'];
+    const labels = ['Minimum 8 characters', 'Weak', 'Fair', 'Good', 'Strong'];
+    bar.style.width = pct + '%';
+    bar.style.backgroundColor = colors[score];
+    txt.textContent = labels[score];
+  }
+  function updateMatch() {
+    if (!cf.value) { matchTxt.textContent = ''; return; }
+    const ok = cf.value === pw.value;
+    matchTxt.textContent = ok ? 'Passwords match' : 'Passwords do not match';
+    matchTxt.style.color = ok ? '#86efac' : '#fca5a5';
+  }
+  pw?.addEventListener('input', () => { updateStrength(); updateMatch(); });
+  cf?.addEventListener('input', updateMatch);
+})();
+</script>
+{% endblock %}
