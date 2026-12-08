@@ -1,0 +1,926 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-bs-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0a0a0b">
+  <meta name="description" content="TouristSafe AI — Interactive Deploy Hub & Browser Sandbox for Intelligent Tourist Protection, Predictive Safety & Emergency Rescue">
+  <link rel="icon" type="image/png" sizes="32x32" href="app/static/icons/favicon-32.png">
+  <link rel="apple-touch-icon" href="app/static/icons/apple-touch-icon.png">
+  <title>TouristSafe AI — Live Deploy Portal &amp; Interactive Sandbox</title>
+  <script src="app/static/js/theme.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+  <link rel="stylesheet" href="app/static/css/style.css">
+  <style>
+    .deploy-pill {
+      display: inline-flex; align-items: center; gap: 7px; border-radius: 999px;
+      padding: 5px 12px; font-size: 11.5px; font-weight: 700;
+      border: 1px solid var(--glass-border); background: rgba(56, 189, 248, 0.12); color: var(--cyan);
+    }
+    .deploy-pill.connected { background: rgba(34, 197, 94, 0.16); border-color: rgba(34, 197, 94, 0.4); color: #86efac; }
+    .deploy-pill.error { background: rgba(239, 68, 68, 0.16); border-color: rgba(239, 68, 68, 0.4); color: #fca5a5; }
+    [data-theme="light"] .deploy-pill.connected { color: #15803d; }
+    [data-theme="light"] .deploy-pill.error { color: #b91c1c; }
+    .code-cmd {
+      background: rgba(0, 0, 0, 0.28); border: 1px solid var(--line); border-radius: 10px;
+      padding: 10px 12px; font-family: "JetBrains Mono", monospace; font-size: 12px;
+      display: flex; align-items: center; justify-content: space-between; gap: 10px; overflow-x: auto;
+    }
+    [data-theme="light"] .code-cmd { background: #f1f5f9; }
+    .sandbox-qr svg { width: 100%; height: 100%; display: block; }
+  </style>
+</head>
+<body class="landing-body">
+  <nav class="landing-nav">
+    <div class="container-xl d-flex flex-wrap align-items-center gap-2 py-3">
+      <a href="#top" class="d-flex align-items-center gap-2 text-decoration-none text-reset me-auto">
+        <span class="brand-mark"><i class="fa-solid fa-shield-halved"></i></span>
+        <span class="fw-bold fs-5 landing-brand-text">TouristSafe<span style="color:var(--cyan)"> AI</span></span>
+      </a>
+      <a class="nav-link d-none d-lg-block" href="#backend-hub">Backend &amp; Deploy</a>
+      <a class="nav-link d-none d-lg-block" href="#sandbox">Interactive Sandbox</a>
+      <a class="nav-link d-none d-lg-block" href="#capabilities">8 AI Modules</a>
+      <div class="theme-switch ms-1" role="group" aria-label="Color theme">
+        <button type="button" class="theme-option" data-theme-set="dark" title="Dark theme"><i class="fa-solid fa-moon"></i><span class="d-none d-sm-inline ms-1">Dark</span></button>
+        <button type="button" class="theme-option" data-theme-set="light" title="Light theme"><i class="fa-solid fa-sun"></i><span class="d-none d-sm-inline ms-1">Light</span></button>
+        <button type="button" class="theme-option" data-theme-set="system" title="System theme"><i class="fa-solid fa-circle-half-stroke"></i><span class="d-none d-sm-inline ms-1">Auto</span></button>
+      </div>
+      <a class="btn btn-soft btn-sm ms-1" href="https://github.com/gowrisankaran25/TouristSafe-AI" target="_blank" rel="noopener"><i class="fa-brands fa-github me-1"></i>GitHub</a>
+      <a class="btn btn-primary btn-sm" href="https://render.com/deploy?repo=https://github.com/gowrisankaran25/TouristSafe-AI" target="_blank" rel="noopener"><i class="fa-solid fa-rocket me-1"></i>Deploy Live</a>
+    </div>
+  </nav>
+
+  <section id="top" class="landing-hero">
+    <div class="container-xl">
+      <div class="row align-items-center g-5">
+        <div class="col-lg-7">
+          <div class="d-flex flex-wrap align-items-center gap-2">
+            <span class="hero-badge"><i class="fa-solid fa-globe"></i> GitHub Pages Interactive Portal</span>
+            <span id="backendStatusBadge" class="deploy-pill"><span class="pulse-dot off" id="backendPulse"></span> <span id="backendStatusText">Static Sandbox Active</span></span>
+          </div>
+          <h1 class="mt-4">Predictive Tourist Safety.<br><span style="color:var(--cyan)">Live Portal &amp; Sandbox.</span></h1>
+          <p class="lead mt-3">
+            Explore TouristSafe AI's interactive safety map, predictive risk estimator, safe route comparison, multi-trigger SOS simulator, Digital Safety ID, and multilingual assistant right here in your browser — or connect this page directly to your live Flask backend on Render, Docker, or <code class="mono-telemetry">localhost:5000</code>.
+          </p>
+          <div class="d-flex flex-wrap gap-2 mt-4">
+            <a class="btn btn-primary btn-lg" href="#sandbox"><i class="fa-solid fa-play me-2"></i>Launch Interactive Sandbox</a>
+            <a class="btn btn-soft btn-lg" href="#backend-hub"><i class="fa-solid fa-server me-2"></i>Connect / Deploy Backend</a>
+          </div>
+          <div class="d-flex flex-wrap gap-4 mt-4 text-muted small">
+            <span><i class="fa-solid fa-brain me-2 text-info"></i>8 AI Safety Modules</span>
+            <span><i class="fa-solid fa-map-pin me-2 text-success"></i>5 Safe &amp; 5 Risk Zones Loaded</span>
+            <span><i class="fa-solid fa-tower-broadcast me-2 text-danger"></i>Voice + Offline SOS Ready</span>
+          </div>
+        </div>
+
+        <div class="col-lg-5" id="backend-hub">
+          <div class="hero-card">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+              <span class="fw-bold"><i class="fa-solid fa-plug me-2 text-info"></i>Connect Live Flask Backend</span>
+              <span class="badge-soft neutral">Optional</span>
+            </div>
+            <p class="small text-muted mb-3">
+              GitHub Pages hosts static HTML/CSS/JS only. Connect your running Flask + Socket.IO + Scikit-learn server (Render, Docker, or local) to open full auth, database, and rescue workflows:
+            </p>
+            <label class="form-label" for="backendUrlInput">Backend Server URL</label>
+            <div class="input-group input-group-sm mb-2">
+              <input type="url" id="backendUrlInput" class="form-control" placeholder="https://touristsafe-ai.onrender.com or http://127.0.0.1:5000">
+              <button type="button" id="checkBackendBtn" class="btn btn-primary">Test /health</button>
+            </div>
+            <div class="d-flex flex-wrap gap-1 mb-3">
+              <button type="button" class="btn btn-sm btn-soft preset-url-btn" data-url="http://127.0.0.1:5000">Local :5000</button>
+              <button type="button" class="btn btn-sm btn-soft preset-url-btn" data-url="http://127.0.0.1:8000">Docker :8000</button>
+              <button type="button" id="clearBackendBtn" class="btn btn-sm btn-soft">Clear</button>
+            </div>
+            <div id="backendProbeResult" class="notice info small mb-3" role="status">
+              <i class="fa-solid fa-circle-info"></i>
+              <span>Enter a backend URL and click <strong>Test /health</strong>, or deploy one-click to Render below.</span>
+            </div>
+            <div class="d-flex flex-wrap gap-2 mb-3">
+              <a id="launchLoginBtn" href="#backend-hub" class="btn btn-sm btn-outline-primary flex-fill disabled" aria-disabled="true"><i class="fa-solid fa-right-to-bracket me-1"></i>Open Login</a>
+              <a id="launchRegisterBtn" href="#backend-hub" class="btn btn-sm btn-outline-primary flex-fill disabled" aria-disabled="true"><i class="fa-solid fa-user-plus me-1"></i>Register</a>
+              <a id="launchSosBtn" href="#backend-hub" class="btn btn-sm btn-danger flex-fill disabled" aria-disabled="true"><i class="fa-solid fa-tower-broadcast me-1"></i>Live SOS</a>
+            </div>
+            <div class="d-grid gap-2">
+              <a href="https://render.com/deploy?repo=https://github.com/gowrisankaran25/TouristSafe-AI" target="_blank" rel="noopener" class="btn btn-primary btn-sm fw-bold">
+                <i class="fa-solid fa-cloud-arrow-up me-2"></i>One-Click Deploy Full Stack to Render (Blueprint Included)
+              </a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Interactive Browser Sandbox -->
+  <section id="sandbox" class="container-xl py-5">
+    <div class="d-flex flex-wrap justify-content-between align-items-end gap-3 mb-4">
+      <div>
+        <span class="text-info fw-bold small text-uppercase">Works Directly on GitHub Pages</span>
+        <h2 class="mt-1 mb-1">Interactive Command-Center Sandbox</h2>
+        <p class="text-muted small mb-0">Runs 100% client-side in your browser using sample Jaipur zones &amp; local storage. No backend required.</p>
+      </div>
+      <a href="tel:112" class="btn btn-danger btn-sm fw-bold"><i class="fa-solid fa-phone-volume me-1"></i>India Emergency: 112</a>
+    </div>
+
+    <ul class="nav nav-tabs mb-4" id="sandboxTabs" role="tablist">
+      <li class="nav-item"><button class="nav-link active" id="tabMapBtn" data-bs-toggle="tab" data-bs-target="#paneMap" type="button"><i class="fa-solid fa-map-location-dot me-1"></i>Smart Map &amp; Safe Route</button></li>
+      <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#paneAi" type="button"><i class="fa-solid fa-brain me-1"></i>Safety Score &amp; Triage</button></li>
+      <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#paneSos" type="button"><i class="fa-solid fa-tower-broadcast me-1"></i>SOS, Offline Queue &amp; Safety ID</button></li>
+      <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#paneChat" type="button"><i class="fa-solid fa-robot me-1"></i>Multilingual Assistant</button></li>
+    </ul>
+
+    <div class="tab-content">
+      <!-- TAB 1: MAP & SAFE ROUTE -->
+      <div class="tab-pane fade show active" id="paneMap">
+        <div class="row g-4">
+          <div class="col-xl-8">
+            <div class="card-soft">
+              <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
+                <span><i class="fa-solid fa-map-location-dot me-2 text-info"></i>Jaipur Geofence &amp; Safe Route Map (Sample Data)</span>
+                <div class="d-flex flex-wrap gap-2">
+                  <button type="button" id="sandboxMapThemeBtn" class="btn btn-sm btn-soft"><i class="fa-solid fa-sun me-1"></i>Light Map</button>
+                  <button type="button" id="sandboxLocateBtn" class="btn btn-sm btn-primary"><i class="fa-solid fa-crosshairs me-1"></i>Use My GPS</button>
+                </div>
+              </div>
+              <div class="card-body p-0 position-relative">
+                <div class="map-shell map-dark-tiles" id="sandboxMapShell">
+                  <div id="map"></div>
+                  <div class="map-overlay" aria-live="polite">
+                    <div class="small text-muted mb-1">SELECTED / GPS POSITION</div>
+                    <strong id="sbCoordReadout" class="mono-telemetry">26.91240, 75.78730</strong>
+                    <div class="small text-muted mt-1" id="sbGeofenceReadout">Click anywhere on map to inspect risk &amp; geofences</div>
+                  </div>
+                  <div class="map-legend">
+                    <span class="legend-dot" style="background:#22c55e"></span>Safe
+                    <span class="legend-dot ms-2" style="background:#ef4444"></span>High risk
+                    <span class="legend-dot ms-2" style="background:#f59e0b"></span>Medium
+                    <span class="legend-dot ms-2" style="background:#a855f7"></span>Restricted
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="col-xl-4">
+            <div class="card-soft mb-4">
+              <div class="card-header"><i class="fa-solid fa-route me-2 text-info"></i>AI Safe Route Comparison</div>
+              <div class="card-body small">
+                <p class="text-muted">Compare a direct Fastest path against a Risk-Weighted path avoiding high-risk &amp; restricted zones.</p>
+                <form id="sbRouteForm" class="row g-2 mb-3">
+                  <div class="col-6"><label class="field-hint">Start Lat</label><input type="number" step="any" id="sbSLat" class="form-control form-control-sm" value="26.9124"></div>
+                  <div class="col-6"><label class="field-hint">Start Lng</label><input type="number" step="any" id="sbSLng" class="form-control form-control-sm" value="75.7873"></div>
+                  <div class="col-6"><label class="field-hint">Dest Lat</label><input type="number" step="any" id="sbELat" class="form-control form-control-sm" value="26.9239"></div>
+                  <div class="col-6"><label class="field-hint">Dest Lng</label><input type="number" step="any" id="sbELng" class="form-control form-control-sm" value="75.8267"></div>
+                  <div class="col-12"><button type="submit" class="btn btn-sm btn-primary w-100 mt-1">Compare Fastest vs Safest Route</button></div>
+                </form>
+                <div id="sbRouteOut" aria-live="polite"></div>
+              </div>
+            </div>
+
+            <div class="card-soft">
+              <div class="card-header"><i class="fa-solid fa-shield-halved me-2 text-success"></i>Live Position Safety Summary</div>
+              <div class="card-body" id="sbQuickScoreBox"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 2: SAFETY SCORE & NLP TRIAGE -->
+      <div class="tab-pane fade" id="paneAi">
+        <div class="row g-4">
+          <div class="col-xl-6">
+            <div class="card-soft h-100">
+              <div class="card-header"><i class="fa-solid fa-shield-heart me-2 text-info"></i>Predictive Safety Score Estimator</div>
+              <div class="card-body">
+                <form id="sbScoreForm" class="row g-2 mb-3">
+                  <div class="col-5"><input type="number" step="any" id="sbEvalLat" class="form-control form-control-sm" value="26.9124" placeholder="Latitude"></div>
+                  <div class="col-5"><input type="number" step="any" id="sbEvalLng" class="form-control form-control-sm" value="75.7873" placeholder="Longitude"></div>
+                  <div class="col-2"><button class="btn btn-sm btn-primary w-100">Run</button></div>
+                </form>
+                <div class="d-flex flex-wrap gap-1 mb-3">
+                  <button type="button" class="btn btn-sm btn-soft sb-preset-coord" data-lat="26.9190" data-lng="75.7850">Near Hospital</button>
+                  <button type="button" class="btn btn-sm btn-soft sb-preset-coord" data-lat="26.9239" data-lng="75.8267">Hawa Mahal High-Risk</button>
+                  <button type="button" class="btn btn-sm btn-soft sb-preset-coord" data-lat="26.9350" data-lng="75.8150">Restricted Zone</button>
+                </div>
+                <div id="sbScoreOut" aria-live="polite"></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="col-xl-6">
+            <div class="card-soft h-100">
+              <div class="card-header"><i class="fa-solid fa-tags me-2 text-info"></i>Emergency Classification (Triage Simulator)</div>
+              <div class="card-body">
+                <form id="sbTriageForm" class="d-flex gap-2 mb-3">
+                  <input type="text" id="sbTriageInput" class="form-control form-control-sm" value="Someone stole my bag near railway station and pushed me" required>
+                  <button class="btn btn-sm btn-primary">Classify</button>
+                </form>
+                <div class="d-flex flex-wrap gap-1 mb-3">
+                  <button type="button" class="btn btn-sm btn-soft sb-triage-preset" data-text="Car crash on highway, two people injured and bleeding">Road Accident</button>
+                  <button type="button" class="btn btn-sm btn-soft sb-triage-preset" data-text="Someone is stalking and harassing me near market">Harassment</button>
+                  <button type="button" class="btn btn-sm btn-soft sb-triage-preset" data-text="Lost my group in old city alleys after dark">Lost</button>
+                </div>
+                <div id="sbTriageOut" aria-live="polite"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 3: SOS, OFFLINE QUEUE & DIGITAL SAFETY ID -->
+      <div class="tab-pane fade" id="paneSos">
+        <div class="row g-4">
+          <div class="col-xl-5">
+            <div class="sos-panel mb-4">
+              <div class="d-flex justify-content-between align-items-start mb-2">
+                <div><h5 class="mb-1 text-white"><i class="fa-solid fa-tower-broadcast me-2"></i>SOS &amp; Offline Queue Simulator</h5><p class="small text-white-50 mb-0">Stored locally in browser storage (`localStorage`).</p></div>
+                <span class="badge-soft danger" style="background:rgba(255,255,255,.15);color:#fff">112</span>
+              </div>
+              <div class="mb-3 mt-3">
+                <label class="small fw-semibold text-white" for="sbSosNote">Emergency Description</label>
+                <textarea id="sbSosNote" class="form-control form-control-sm mt-1" rows="2">Need assistance near current coordinates</textarea>
+              </div>
+              <button type="button" id="sbExpressSosBtn" class="sos-button"><i class="fa-solid fa-bolt me-2"></i>TRIGGER SANDBOX SOS</button>
+              <div class="d-flex gap-2 mt-2">
+                <button type="button" id="sbVoiceSosBtn" class="btn btn-sm btn-outline-light flex-fill"><i class="fa-solid fa-microphone me-1"></i>Voice Trigger</button>
+                <button type="button" id="sbSyncQueueBtn" class="btn btn-sm btn-outline-light flex-fill"><i class="fa-solid fa-rotate me-1"></i>Sync to Backend</button>
+              </div>
+              <div id="sbVoiceStatus" class="small text-white-50 mt-2" aria-live="polite">Say "help", "emergency", "SOS", or "bachao" when listening.</div>
+            </div>
+
+            <div class="card-soft">
+              <div class="card-header d-flex justify-content-between align-items-center">
+                <span><i class="fa-solid fa-plug-circle-xmark me-2 text-warning"></i>Local SOS Queue (<span id="sbQueueCount">0</span>)</span>
+                <button type="button" id="sbClearQueueBtn" class="btn btn-sm btn-soft">Clear</button>
+              </div>
+              <div class="card-body p-0" id="sbQueueList"></div>
+            </div>
+          </div>
+
+          <div class="col-xl-7">
+            <div class="safety-id-card mb-4">
+              <div class="d-flex flex-wrap justify-content-between align-items-start gap-3">
+                <div>
+                  <span class="badge-soft assigned mb-2"><i class="fa-solid fa-shield-halved me-1"></i>DIGITAL SAFETY ID PREVIEW</span>
+                  <h3 class="text-white mb-1" id="sbIdName">Aarav Sharma</h3>
+                  <div class="text-info fw-bold mb-2 mono-telemetry">TSID-DEMO-2026</div>
+                  <div class="small text-light opacity-75">
+                    <div><i class="fa-solid fa-droplet me-2 text-danger"></i>Blood Group: <strong id="sbIdBlood">O+</strong></div>
+                    <div><i class="fa-solid fa-notes-medical me-2 text-warning"></i>Allergies: <strong id="sbIdAllergies">Penicillin</strong></div>
+                  </div>
+                </div>
+                <div class="qr-box sandbox-qr" id="sbQrBox" aria-label="Safety ID QR code"></div>
+              </div>
+              <hr class="my-3">
+              <div class="row g-2 align-items-end">
+                <div class="col-md-4"><input type="text" id="sbNameInput" class="form-control form-control-sm" value="Aarav Sharma" placeholder="Full Name"></div>
+                <div class="col-md-3">
+                  <select id="sbBloodInput" class="form-select form-select-sm">
+                    <option value="O+">O+</option><option value="A+">A+</option><option value="B+">B+</option><option value="AB+">AB+</option><option value="O-">O-</option>
+                  </select>
+                </div>
+                <div class="col-md-3"><input type="text" id="sbAllergyInput" class="form-control form-control-sm" value="Penicillin" placeholder="Allergies"></div>
+                <div class="col-md-2"><button type="button" onclick="window.print()" class="btn btn-sm btn-soft w-100"><i class="fa-solid fa-print me-1"></i>Print</button></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- TAB 4: MULTILINGUAL ASSISTANT -->
+      <div class="tab-pane fade" id="paneChat">
+        <div class="card-soft">
+          <div class="card-header d-flex flex-wrap justify-content-between align-items-center gap-2">
+            <span><i class="fa-solid fa-robot me-2 text-info"></i>Multilingual Safety Assistant (EN · HI · TA · TE · BN)</span>
+            <div class="d-flex align-items-center gap-2">
+              <select id="sbChatLang" class="form-select form-select-sm" style="width:auto">
+                <option value="en">English</option><option value="hi">हिन्दी (Hindi)</option><option value="ta">தமிழ் (Tamil)</option><option value="te">తెలుగు (Telugu)</option><option value="bn">বাংলা (Bengali)</option>
+              </select>
+              <label class="form-check form-switch small mb-0 d-flex align-items-center gap-1">
+                <input class="form-check-input" type="checkbox" id="sbSpeakToggle"> <span>Speak</span>
+              </label>
+            </div>
+          </div>
+          <div class="card-body">
+            <div class="chat-window mb-3" id="sbChatWindow">
+              <div class="chat-bubble bot">Hello! I am the TouristSafe AI browser assistant. Ask about nearest hospitals, police, emergency 112, solo travel safety, or scam tips.<small>ready · sandbox</small></div>
+            </div>
+            <div class="mb-2">
+              <button type="button" class="suggestion-chip sb-chat-chip">What should I do in an emergency?</button>
+              <button type="button" class="suggestion-chip sb-chat-chip">Nearest hospital &amp; police help</button>
+              <button type="button" class="suggestion-chip sb-chat-chip">Solo &amp; women travel safety tips</button>
+              <button type="button" class="suggestion-chip sb-chat-chip">How to stay safe from tourist scams?</button>
+            </div>
+            <form id="sbChatForm" class="d-flex gap-2">
+              <input type="text" id="sbChatInput" class="form-control form-control-sm" placeholder="Ask a safety question…" required>
+              <button class="btn btn-sm btn-primary"><i class="fa-solid fa-paper-plane me-1"></i>Send</button>
+            </form>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Self-Host & Architecture Overview -->
+  <section id="capabilities" class="landing-band py-5">
+    <div class="container-xl">
+      <div class="row g-4 align-items-start">
+        <div class="col-lg-6">
+          <span class="text-info fw-bold small text-uppercase">Full-Stack Deployment</span>
+          <h3 class="mt-2 mb-3">Run the Complete Flask + AI Backend</h3>
+          <p class="text-muted small">
+            To run all 8 Scikit-learn / OpenCV models, SQLAlchemy 17-table persistence, Socket.IO real-time rescue dispatch, and RBAC login flows:
+          </p>
+          <div class="mb-3">
+            <div class="small fw-semibold mb-1">1. Local Windows / Python</div>
+            <div class="code-cmd">
+              <code>git clone https://github.com/gowrisankaran25/TouristSafe-AI.git && cd TouristSafe-AI && pip install -r requirements.txt && python run.py</code>
+              <button type="button" class="btn btn-sm btn-soft" data-copy="git clone https://github.com/gowrisankaran25/TouristSafe-AI.git && cd TouristSafe-AI && pip install -r requirements.txt && python run.py"><i class="fa-regular fa-copy"></i></button>
+            </div>
+          </div>
+          <div>
+            <div class="small fw-semibold mb-1">2. Docker Container</div>
+            <div class="code-cmd">
+              <code>docker build -t touristsafe-ai . && docker run -p 8000:8000 touristsafe-ai</code>
+              <button type="button" class="btn btn-sm btn-soft" data-copy="docker build -t touristsafe-ai . && docker run -p 8000:8000 touristsafe-ai"><i class="fa-regular fa-copy"></i></button>
+            </div>
+          </div>
+        </div>
+        <div class="col-lg-6">
+          <div class="row g-3">
+            <div class="col-sm-6"><div class="feature-card p-3"><div class="feature-icon mb-2"><i class="fa-solid fa-brain"></i></div><h6 class="mb-1">8 AI Models</h6><p class="small text-muted mb-0">RandomForest, GradientBoosting, IsolationForest, MLP, OpenCV Vision, A* Safe Route &amp; NLP Triage.</p></div></div>
+            <div class="col-sm-6"><div class="feature-card p-3"><div class="feature-icon mb-2"><i class="fa-solid fa-truck-medical"></i></div><h6 class="mb-1">3-Role Command</h6><p class="small text-muted mb-0">Tourist Safety Portal, Admin Command Center &amp; Rescue Unit Live GPS Dispatch.</p></div></div>
+            <div class="col-sm-6"><div class="feature-card p-3"><div class="feature-icon mb-2"><i class="fa-solid fa-shield-halved"></i></div><h6 class="mb-1">Security &amp; Consent</h6><p class="small text-muted mb-0">scrypt hashing, CSRF + Bearer API tokens, rate limiting &amp; opt-in GPS sharing.</p></div></div>
+            <div class="col-sm-6"><div class="feature-card p-3"><div class="feature-icon mb-2"><i class="fa-solid fa-file-code"></i></div><h6 class="mb-1">Blueprint &amp; Docs</h6><p class="small text-muted mb-0">Includes <a href="render.yaml">render.yaml</a>, <a href="Dockerfile">Dockerfile</a>, <a href="docs/API.md">API.md</a> &amp; <a href="docs/ARCHITECTURE.md">ARCHITECTURE.md</a>.</p></div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="container-xl py-4">
+    <div class="notice warn">
+      <i class="fa-solid fa-triangle-exclamation fa-lg"></i>
+      <div><strong>Important safety notice:</strong> TouristSafe AI coordinates alerts and provides decision-support estimates using sample data. It does <strong>not</strong> automatically dispatch police or ambulance services. For immediate danger in India, call <a href="tel:112"><strong>112</strong></a>.</div>
+    </div>
+  </section>
+
+  <footer class="py-4" style="border-top:1px solid var(--line)">
+    <div class="container-xl d-flex flex-wrap justify-content-between gap-2 small text-muted">
+      <span>TouristSafe AI · Intelligent Tourist Protection &amp; Rescue Ecosystem</span>
+      <span>GitHub Pages Static Portal · <a href="https://github.com/gowrisankaran25/TouristSafe-AI" target="_blank" rel="noopener">Source Repository</a></span>
+    </div>
+  </footer>
+
+  <!-- Confirmation Modal -->
+  <div class="modal fade modal-glass" id="appConfirmModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h5 class="modal-title"><i class="fa-solid fa-circle-exclamation text-warning me-2"></i><span id="appConfirmTitleText">Confirm Action</span></h5>
+          <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+        </div>
+        <div class="modal-body small" id="appConfirmMessage">Are you sure?</div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-sm btn-soft" data-bs-dismiss="modal">Cancel</button>
+          <button type="button" class="btn btn-sm btn-danger" id="appConfirmActionBtn">Confirm</button>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="toast-container position-fixed bottom-0 end-0 p-3" id="appToastContainer" style="z-index: 1080;"></div>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script>
+  (function () {
+    'use strict';
+
+    const SAFE_ZONES = [
+      { name: 'SMS Hospital (sample)', category: 'hospital', lat: 26.9190, lng: 75.7850, radius: 900, desc: '24x7 sample hospital entry' },
+      { name: 'Central Police Station (sample)', category: 'police', lat: 26.9080, lng: 75.7900, radius: 1200, desc: '24x7 sample police point' },
+      { name: 'Tourist Assistance Centre (sample)', category: 'tourist_assistance', lat: 26.9140, lng: 75.7930, radius: 700, desc: '09:00–18:00 help desk' },
+      { name: 'City Park Safe Meeting Point', category: 'safe_area', lat: 26.9050, lng: 75.7820, radius: 600, desc: 'Well-lit public meeting point' },
+      { name: 'Community Health Centre (sample)', category: 'clinic', lat: 26.9250, lng: 75.8000, radius: 800, desc: '08:00–20:00 sample clinic' }
+    ];
+    const RISK_ZONES = [
+      { name: 'Hawa Mahal Crowded Lane', level: 'High', lat: 26.9239, lng: 75.8267, radius: 450, restricted: false, advice: 'Watch for pickpockets and keep valuables secure.' },
+      { name: 'Old City Narrow Streets', level: 'Medium', lat: 26.9180, lng: 75.8220, radius: 700, restricted: false, advice: 'Travel in groups and use mapped landmarks.' },
+      { name: 'Railway Station Approach', level: 'Medium', lat: 26.9110, lng: 75.7910, radius: 550, restricted: false, advice: 'Use official taxis and ignore unsolicited guides.' },
+      { name: 'Outskirts Isolated Road', level: 'High', lat: 26.8800, lng: 75.7600, radius: 900, restricted: false, advice: 'Poor lighting and low footfall; avoid after dark.' },
+      { name: 'Restricted Construction & Cliff Zone', level: 'High', lat: 26.9350, lng: 75.8150, radius: 500, restricted: true, advice: 'Restricted entry zone — leave immediately if entered.' }
+    ];
+
+    function esc(v) {
+      const d = document.createElement('div');
+      d.textContent = v == null ? '' : String(v);
+      return d.innerHTML;
+    }
+
+    function toast(msg, variant) {
+      const box = document.getElementById('appToastContainer');
+      if (!box || typeof bootstrap === 'undefined') return;
+      const el = document.createElement('div');
+      el.className = 'toast align-items-center text-bg-' + (variant === 'danger' ? 'danger' : (variant === 'success' ? 'success' : 'dark')) + ' border-0';
+      el.setAttribute('role', 'status');
+      el.innerHTML = '<div class="d-flex"><div class="toast-body small"></div><button type="button" class="btn-close btn-close-white me-2 m-auto" data-bs-dismiss="toast" aria-label="Close"></button></div>';
+      el.querySelector('.toast-body').textContent = msg;
+      box.appendChild(el);
+      const t = new bootstrap.Toast(el, { delay: 3600 });
+      el.addEventListener('hidden.bs.toast', () => el.remove());
+      t.show();
+    }
+
+    function confirmModal(title, message, onConfirm) {
+      const modalEl = document.getElementById('appConfirmModal');
+      document.getElementById('appConfirmTitleText').textContent = title;
+      document.getElementById('appConfirmMessage').textContent = message;
+      const btn = document.getElementById('appConfirmActionBtn');
+      const m = bootstrap.Modal.getOrCreateInstance(modalEl);
+      btn.onclick = () => { m.hide(); if (onConfirm) onConfirm(); };
+      m.show();
+    }
+
+    function haversineKm(lat1, lon1, lat2, lon2) {
+      const R = 6371;
+      const dLat = (lat2 - lat1) * Math.PI / 180;
+      const dLon = (lon2 - lon1) * Math.PI / 180;
+      const a = Math.sin(dLat / 2) ** 2 +
+        Math.cos(lat1 * Math.PI / 180) * Math.cos(lat2 * Math.PI / 180) * Math.sin(dLon / 2) ** 2;
+      return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+    }
+
+    // Copy buttons
+    document.querySelectorAll('[data-copy]').forEach(btn => {
+      btn.addEventListener('click', async () => {
+        try {
+          await navigator.clipboard.writeText(btn.dataset.copy);
+          toast('Command copied to clipboard.', 'success');
+        } catch (e) {}
+      });
+    });
+
+    // ---------------- Backend Connector ----------------
+    const BACKEND_KEY = 'touristsafe_backend_url';
+    const backendInput = document.getElementById('backendUrlInput');
+    const probeBox = document.getElementById('backendProbeResult');
+    const badge = document.getElementById('backendStatusBadge');
+    const pulse = document.getElementById('backendPulse');
+    const statusText = document.getElementById('backendStatusText');
+
+    function setBackendLinks(baseUrl) {
+      const clean = (baseUrl || '').trim().replace(/\/+$/, '');
+      const links = [
+        ['launchLoginBtn', '/login'],
+        ['launchRegisterBtn', '/register'],
+        ['launchSosBtn', '/tourist/sos'],
+      ];
+      links.forEach(([id, path]) => {
+        const a = document.getElementById(id);
+        if (!a) return;
+        if (clean) {
+          a.href = clean + path;
+          a.target = '_blank';
+          a.rel = 'noopener';
+          a.classList.remove('disabled');
+          a.removeAttribute('aria-disabled');
+        } else {
+          a.href = '#backend-hub';
+          a.removeAttribute('target');
+          a.classList.add('disabled');
+          a.setAttribute('aria-disabled', 'true');
+        }
+      });
+    }
+
+    async function probeBackend(url) {
+      const clean = (url || '').trim().replace(/\/+$/, '');
+      if (!clean) {
+        localStorage.removeItem(BACKEND_KEY);
+        setBackendLinks('');
+        badge.className = 'deploy-pill';
+        pulse.className = 'pulse-dot off';
+        statusText.textContent = 'Static Sandbox Active';
+        probeBox.className = 'notice info small mb-3';
+        probeBox.innerHTML = '<i class="fa-solid fa-circle-info"></i><span>Enter a backend URL and click <strong>Test /health</strong>, or deploy one-click to Render below.</span>';
+        return;
+      }
+      localStorage.setItem(BACKEND_KEY, clean);
+      setBackendLinks(clean);
+      probeBox.className = 'notice info small mb-3';
+      probeBox.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i><span>Checking <code>' + esc(clean + '/health') + '</code>…</span>';
+      try {
+        const t0 = performance.now();
+        const resp = await fetch(clean + '/health', { mode: 'cors' });
+        const ms = Math.round(performance.now() - t0);
+        if (resp.ok) {
+          const data = await resp.json();
+          badge.className = 'deploy-pill connected';
+          pulse.className = 'pulse-dot';
+          statusText.textContent = 'Live Backend Connected';
+          probeBox.className = 'notice success small mb-3';
+          probeBox.innerHTML = '<i class="fa-solid fa-circle-check"></i><span>Connected to <strong>' + esc(data.service || 'TouristSafe AI') + '</strong> (' + ms + ' ms). Launch buttons above are active!</span>';
+          return;
+        }
+        throw new Error('HTTP ' + resp.status);
+      } catch (err) {
+        badge.className = 'deploy-pill error';
+        pulse.className = 'pulse-dot off';
+        statusText.textContent = 'Backend Unreachable (CORS / Offline)';
+        probeBox.className = 'notice warn small mb-3';
+        probeBox.innerHTML = '<i class="fa-solid fa-triangle-exclamation"></i><span>Could not verify <code>/health</code> from browser (' + esc(err.message) + '). Launch links are still set to <code>' + esc(clean) + '</code> if your server is open directly in a tab.</span>';
+      }
+    }
+
+    const savedUrl = localStorage.getItem(BACKEND_KEY) || '';
+    if (savedUrl) {
+      backendInput.value = savedUrl;
+      setBackendLinks(savedUrl);
+    }
+    document.getElementById('checkBackendBtn').addEventListener('click', () => probeBackend(backendInput.value));
+    document.getElementById('clearBackendBtn').addEventListener('click', () => { backendInput.value = ''; probeBackend(''); });
+    document.querySelectorAll('.preset-url-btn').forEach(b => b.addEventListener('click', () => {
+      backendInput.value = b.dataset.url;
+      probeBackend(b.dataset.url);
+    }));
+
+    // ---------------- Safety Score Evaluator ----------------
+    function evaluateSafety(lat, lng) {
+      let score = 84;
+      const reasons = [];
+      const inside = [];
+      RISK_ZONES.forEach(z => {
+        const dKm = haversineKm(lat, lng, z.lat, z.lng);
+        const dM = dKm * 1000;
+        if (dM <= z.radius) {
+          inside.push(z);
+          score -= z.restricted ? 48 : (z.level === 'High' ? 32 : 18);
+          reasons.push((z.restricted ? 'RESTRICTED: ' : z.level + ' risk zone: ') + z.name + ' (' + Math.round(dM) + ' m)');
+        } else if (dKm <= 2.5) {
+          score -= z.level === 'High' ? 10 : 5;
+          reasons.push('Nearby ' + z.level.toLowerCase() + ' risk area: ' + z.name + ' (' + dKm.toFixed(1) + ' km)');
+        }
+      });
+      let nearestSafe = null;
+      SAFE_ZONES.forEach(s => {
+        const dKm = haversineKm(lat, lng, s.lat, s.lng);
+        if (!nearestSafe || dKm < nearestSafe.dKm) nearestSafe = { zone: s, dKm };
+        if (dKm * 1000 <= s.radius) score += 8;
+      });
+      const hr = new Date().getHours();
+      if (hr >= 22 || hr < 5) {
+        score -= 10;
+        reasons.push('Late-night visibility window (' + hr + ':00 local)');
+      }
+      score = Math.max(8, Math.min(98, Math.round(score)));
+      const riskLevel = score >= 68 ? 'Low' : (score >= 42 ? 'Medium' : 'High');
+      const color = score >= 68 ? '#22c55e' : (score >= 42 ? '#f59e0b' : '#ef4444');
+      if (!reasons.length) reasons.push('No high-risk geofence overlap detected at these coordinates.');
+      return { score, riskLevel, color, reasons, inside, nearestSafe };
+    }
+
+    function renderScoreCard(targetId, lat, lng) {
+      const el = document.getElementById(targetId);
+      if (!el) return;
+      const res = evaluateSafety(lat, lng);
+      el.innerHTML = `
+        <div class="risk-score-wrap mb-3">
+          <div class="risk-score-circle" style="--pct:${res.score};--ring-color:${res.color}">
+            <div class="risk-score-inner"><strong>${res.score}</strong><span>/100</span></div>
+          </div>
+          <div>
+            <div class="fw-bold fs-6">${esc(res.riskLevel)} Risk · Client Sandbox</div>
+            <div class="small text-muted mono-telemetry">${lat.toFixed(5)}, ${lng.toFixed(5)}</div>
+            ${res.nearestSafe ? `<div class="small mt-1">Nearest safe zone: <strong>${esc(res.nearestSafe.zone.name)}</strong> (${res.nearestSafe.dKm.toFixed(2)} km)</div>` : ''}
+          </div>
+        </div>
+        <ul class="reason-list small mb-2">${res.reasons.map(r => `<li>${esc(r)}</li>`).join('')}</ul>
+        <div class="notice info small"><i class="fa-solid fa-circle-info"></i><span>Browser sandbox preview. Connect a Flask backend for trained RandomForest + IsolationForest scoring.</span></div>`;
+    }
+
+    // ---------------- Leaflet Interactive Map ----------------
+    let map = null, meMarker = null, routeLayer = null;
+    let currentPos = { lat: 26.9124, lng: 75.7873 };
+
+    function updatePosition(lat, lng, label) {
+      currentPos = { lat, lng };
+      document.getElementById('sbCoordReadout').textContent = lat.toFixed(5) + ', ' + lng.toFixed(5);
+      document.getElementById('sbSLat').value = lat.toFixed(5);
+      document.getElementById('sbSLng').value = lng.toFixed(5);
+      document.getElementById('sbEvalLat').value = lat.toFixed(5);
+      document.getElementById('sbEvalLng').value = lng.toFixed(5);
+
+      const res = evaluateSafety(lat, lng);
+      const geoEl = document.getElementById('sbGeofenceReadout');
+      if (res.inside.length) {
+        const z = res.inside[0];
+        geoEl.innerHTML = `<span class="text-danger fw-bold">${z.restricted ? 'RESTRICTED' : z.level + ' Risk'}:</span> ${esc(z.name)}`;
+      } else {
+        geoEl.textContent = 'Outside risk zones · Safety Score ' + res.score + '/100';
+      }
+      renderScoreCard('sbQuickScoreBox', lat, lng);
+      renderScoreCard('sbScoreOut', lat, lng);
+
+      if (map) {
+        if (meMarker) map.removeLayer(meMarker);
+        meMarker = L.marker([lat, lng]).bindPopup(esc(label || 'Selected Position')).addTo(map);
+      }
+    }
+
+    if (typeof L !== 'undefined' && document.getElementById('map')) {
+      map = L.map('map').setView([26.9124, 75.7873], 13);
+      L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        attribution: '&copy; OpenStreetMap contributors', maxZoom: 19
+      }).addTo(map);
+      routeLayer = L.layerGroup().addTo(map);
+
+      SAFE_ZONES.forEach(z => {
+        L.circle([z.lat, z.lng], { radius: z.radius, color: '#22c55e', fillColor: '#22c55e', fillOpacity: 0.12, weight: 1.5 })
+          .bindPopup(`<strong>${esc(z.name)}</strong><br>${esc(z.desc)}`).addTo(map);
+      });
+      RISK_ZONES.forEach(z => {
+        const color = z.restricted ? '#a855f7' : (z.level === 'High' ? '#ef4444' : '#f59e0b');
+        L.circle([z.lat, z.lng], { radius: z.radius, color, fillColor: color, fillOpacity: z.restricted ? 0.22 : 0.14, weight: z.restricted ? 2.5 : 1.5, dashArray: z.restricted ? '6,6' : null })
+          .bindPopup(`<strong>${esc(z.name)}</strong><br>Level: ${esc(z.level)}<br>${esc(z.advice)}`).addTo(map);
+      });
+
+      map.on('click', (e) => updatePosition(e.latlng.lat, e.latlng.lng, 'Clicked Map Position'));
+    }
+
+    document.getElementById('tabMapBtn')?.addEventListener('shown.bs.tab', () => { if (map) map.invalidateSize(); });
+    document.getElementById('sandboxMapThemeBtn')?.addEventListener('click', function () {
+      const dark = document.getElementById('sandboxMapShell').classList.toggle('map-dark-tiles');
+      this.innerHTML = dark ? '<i class="fa-solid fa-sun me-1"></i>Light Map' : '<i class="fa-solid fa-moon me-1"></i>Dark Map';
+    });
+
+    document.getElementById('sandboxLocateBtn')?.addEventListener('click', function () {
+      if (!navigator.geolocation) { toast('Browser geolocation unavailable.', 'danger'); return; }
+      this.disabled = true;
+      navigator.geolocation.getCurrentPosition((pos) => {
+        this.disabled = false;
+        updatePosition(pos.coords.latitude, pos.coords.longitude, 'Your Live GPS');
+        map?.setView([pos.coords.latitude, pos.coords.longitude], 14);
+        toast('GPS location updated in sandbox.', 'success');
+      }, () => {
+        this.disabled = false;
+        toast('Location permission denied — click anywhere on the map instead.', 'danger');
+      }, { enableHighAccuracy: true, timeout: 12000 });
+    });
+
+    document.getElementById('sbRouteForm')?.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const sLat = parseFloat(document.getElementById('sbSLat').value);
+      const sLng = parseFloat(document.getElementById('sbSLng').value);
+      const eLat = parseFloat(document.getElementById('sbELat').value);
+      const eLng = parseFloat(document.getElementById('sbELng').value);
+      if (![sLat, sLng, eLat, eLng].every(Number.isFinite)) return;
+      const midLat = (sLat + eLat) / 2 - 0.007;
+      const midLng = (sLng + eLng) / 2 - 0.008;
+      const fastDist = haversineKm(sLat, sLng, eLat, eLng);
+      const safeDist = haversineKm(sLat, sLng, midLat, midLng) + haversineKm(midLat, midLng, eLat, eLng);
+      if (routeLayer && map) {
+        routeLayer.clearLayers();
+        L.polyline([[sLat, sLng], [eLat, eLng]], { color: '#f59e0b', dashArray: '6,6', weight: 3 }).addTo(routeLayer);
+        const safeLine = L.polyline([[sLat, sLng], [midLat, midLng], [eLat, eLng]], { color: '#22c55e', weight: 5 }).addTo(routeLayer);
+        L.marker([eLat, eLng]).bindPopup('Destination').addTo(routeLayer);
+        map.fitBounds(safeLine.getBounds().pad(0.2));
+      }
+      document.getElementById('sbRouteOut').innerHTML = `<div class="notice success"><i class="fa-solid fa-route"></i><span>Fastest: ${fastDist.toFixed(2)} km · Safest detour: ${safeDist.toFixed(2)} km (bypasses central risk corridor).</span></div>`;
+    });
+
+    // ---------------- Safety Score & Triage ----------------
+    document.getElementById('sbScoreForm')?.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const la = parseFloat(document.getElementById('sbEvalLat').value);
+      const ln = parseFloat(document.getElementById('sbEvalLng').value);
+      if (!Number.isFinite(la) || !Number.isFinite(ln)) return;
+      updatePosition(la, ln, 'Evaluated Point');
+      map?.setView([la, ln], 14);
+    });
+    document.querySelectorAll('.sb-preset-coord').forEach(btn => btn.addEventListener('click', () => {
+      const la = parseFloat(btn.dataset.lat), ln = parseFloat(btn.dataset.lng);
+      updatePosition(la, ln, btn.textContent);
+      map?.setView([la, ln], 14);
+    }));
+
+    function classifyTriage(text) {
+      const t = text.toLowerCase();
+      if (/crash|accident|vehicle|fall|collision|fracture/.test(t)) return { cat: 'accident', sev: 'Critical', unit: 'Trauma & Ambulance Unit', conf: 88 };
+      if (/stole|theft|rob|snatch|weapon|attack|threat/.test(t)) return { cat: 'crime', sev: 'High', unit: 'Tourist Police Patrol', conf: 86 };
+      if (/stalk|harass|follow|unsafe|eve/.test(t)) return { cat: 'harassment', sev: 'High', unit: 'Women Safety Response Unit', conf: 85 };
+      if (/fire|flood|smoke|landslide|storm/.test(t)) return { cat: 'natural_hazard', sev: 'Critical', unit: 'Fire & Disaster Response', conf: 87 };
+      if (/bleed|chest|unconscious|breath|medical|hospital|fever/.test(t)) return { cat: 'medical', sev: 'Critical', unit: 'Emergency Medical Unit', conf: 89 };
+      return { cat: 'lost', sev: 'Medium', unit: 'Tourist Assistance Escort', conf: 78 };
+    }
+    function runTriage() {
+      const text = document.getElementById('sbTriageInput').value.trim();
+      if (!text) return;
+      const r = classifyTriage(text);
+      document.getElementById('sbTriageOut').innerHTML = `<div class="notice info"><i class="fa-solid fa-tags"></i><div>Category: <strong>${esc(r.cat)}</strong> · Severity: <span class="badge-soft ${r.sev.toLowerCase()}">${esc(r.sev)}</span> · Unit: <strong>${esc(r.unit)}</strong> (${r.conf}% sandbox match)</div></div>`;
+    }
+    document.getElementById('sbTriageForm')?.addEventListener('submit', (e) => { e.preventDefault(); runTriage(); });
+    document.querySelectorAll('.sb-triage-preset').forEach(b => b.addEventListener('click', () => {
+      document.getElementById('sbTriageInput').value = b.dataset.text;
+      runTriage();
+    }));
+
+    // ---------------- SOS Queue + Voice + Digital ID ----------------
+    const SOS_KEY = 'touristsafe_pages_sos_queue_v1';
+    function getQueue() { try { return JSON.parse(localStorage.getItem(SOS_KEY) || '[]'); } catch (e) { return []; } }
+    function saveQueue(q) { try { localStorage.setItem(SOS_KEY, JSON.stringify(q)); } catch (e) {} }
+    function renderQueue() {
+      const q = getQueue();
+      document.getElementById('sbQueueCount').textContent = q.length;
+      const box = document.getElementById('sbQueueList');
+      if (!q.length) {
+        box.innerHTML = '<div class="p-3 small text-muted">No sandbox SOS events queued yet.</div>';
+        return;
+      }
+      box.innerHTML = '<ul class="list-group list-group-flush small">' + q.slice().reverse().map(item =>
+        `<li class="list-group-item d-flex justify-content-between align-items-start">
+          <div><strong class="mono-telemetry">${esc(item.client_event_id)}</strong> · ${esc(item.trigger_source)}<div class="field-hint">${esc(item.description)}</div></div>
+          <span class="badge-soft medium">${item.latitude.toFixed(3)}, ${item.longitude.toFixed(3)}</span>
+        </li>`
+      ).join('') + '</ul>';
+    }
+    function queueSandboxSos(source) {
+      const q = getQueue();
+      q.push({
+        client_event_id: 'pg-' + Date.now().toString(36).toUpperCase(),
+        latitude: currentPos.lat,
+        longitude: currentPos.lng,
+        description: (document.getElementById('sbSosNote').value || 'Sandbox SOS').trim(),
+        trigger_source: source,
+        queued_at: new Date().toISOString()
+      });
+      saveQueue(q);
+      renderQueue();
+      toast('SOS event queued locally in browser storage.', 'success');
+    }
+    document.getElementById('sbExpressSosBtn')?.addEventListener('click', () => {
+      confirmModal('Trigger Sandbox SOS?', 'Record an SOS alert in local browser storage at ' + currentPos.lat.toFixed(4) + ', ' + currentPos.lng.toFixed(4) + '?', () => queueSandboxSos('one_tap'));
+    });
+    document.getElementById('sbClearQueueBtn')?.addEventListener('click', () => { saveQueue([]); renderQueue(); toast('Local SOS queue cleared.', 'info'); });
+    document.getElementById('sbSyncQueueBtn')?.addEventListener('click', async () => {
+      const base = (backendInput.value || '').trim().replace(/\/+$/, '');
+      if (!base) { toast('Enter & test a live Flask Backend URL first to sync.', 'danger'); return; }
+      const q = getQueue();
+      if (!q.length) { toast('Queue is empty.', 'info'); return; }
+      try {
+        const resp = await fetch(base + '/api/emergency/sync-offline', {
+          method: 'POST', credentials: 'include', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ events: q })
+        });
+        if (resp.ok) { saveQueue([]); renderQueue(); toast('Synced ' + q.length + ' SOS event(s) to backend!', 'success'); }
+        else toast('Backend returned HTTP ' + resp.status + ' (login may be required on backend origin).', 'danger');
+      } catch (e) {
+        toast('Could not reach backend sync endpoint.', 'danger');
+      }
+    });
+
+    // Voice SOS
+    const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+    const voiceBtn = document.getElementById('sbVoiceSosBtn');
+    const voiceSt = document.getElementById('sbVoiceStatus');
+    let rec = null;
+    if (voiceBtn) {
+      if (!SpeechRec) { voiceBtn.disabled = true; voiceSt.textContent = 'Web Speech API unavailable in this browser.'; }
+      else {
+        voiceBtn.addEventListener('click', () => {
+          if (rec) { rec.stop(); rec = null; voiceBtn.innerHTML = '<i class="fa-solid fa-microphone me-1"></i>Voice Trigger'; voiceSt.textContent = 'Voice trigger paused.'; return; }
+          rec = new SpeechRec();
+          rec.continuous = true;
+          rec.lang = 'en-IN';
+          rec.onresult = (ev) => {
+            const text = ev.results[ev.results.length - 1][0].transcript.toLowerCase();
+            voiceSt.textContent = 'Heard: "' + text + '"';
+            if (/(help|emergency|sos|danger|bachao|madad)/.test(text)) {
+              rec.stop(); rec = null;
+              document.getElementById('sbSosNote').value = 'Voice SOS: ' + text;
+              queueSandboxSos('voice');
+              voiceBtn.innerHTML = '<i class="fa-solid fa-microphone me-1"></i>Voice Trigger';
+            }
+          };
+          rec.start();
+          voiceBtn.innerHTML = '<i class="fa-solid fa-stop me-1"></i>Stop Listening';
+          voiceSt.textContent = 'Listening for "help", "emergency", "SOS", or "bachao"…';
+        });
+      }
+    }
+
+    // Deterministic decorative QR SVG preview for Digital Safety ID
+    function renderDemoQr(seed) {
+      let h = 2166136261;
+      for (let i = 0; i < seed.length; i++) { h ^= seed.charCodeAt(i); h = Math.imul(h, 16777619); }
+      const n = 21;
+      let rects = '';
+      function finder(ox, oy) {
+        for (let y = 0; y < 7; y++) for (let x = 0; x < 7; x++) {
+          const border = x === 0 || x === 6 || y === 0 || y === 6;
+          const inner = x >= 2 && x <= 4 && y >= 2 && y <= 4;
+          if (border || inner) rects += `<rect x="${ox + x}" y="${oy + y}" width="1" height="1" fill="#0f172a"/>`;
+        }
+      }
+      finder(0, 0); finder(n - 7, 0); finder(0, n - 7);
+      for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
+        if ((x < 8 && y < 8) || (x >= n - 8 && y < 8) || (x < 8 && y >= n - 8)) continue;
+        h ^= (x * 31 + y * 17); h = Math.imul(h, 16777619);
+        if ((h >>> 0) % 2 === 0) rects += `<rect x="${x}" y="${y}" width="1" height="1" fill="#0f172a"/>`;
+      }
+      document.getElementById('sbQrBox').innerHTML = `<svg viewBox="0 0 ${n} ${n}" xmlns="http://www.w3.org/2000/svg">${rects}</svg>`;
+    }
+    ['sbNameInput', 'sbBloodInput', 'sbAllergyInput'].forEach(id => {
+      document.getElementById(id)?.addEventListener('input', () => {
+        const name = document.getElementById('sbNameInput').value || 'Tourist';
+        const blood = document.getElementById('sbBloodInput').value;
+        const allergies = document.getElementById('sbAllergyInput').value || 'None';
+        document.getElementById('sbIdName').textContent = name;
+        document.getElementById('sbIdBlood').textContent = blood;
+        document.getElementById('sbIdAllergies').textContent = allergies;
+        renderDemoQr(name + '|' + blood + '|' + allergies);
+      });
+    });
+
+    // ---------------- Multilingual Assistant ----------------
+    const CHAT_REPLIES = {
+      en: {
+        emergency: 'In immediate danger in India, dial 112 immediately. Share your GPS coordinates with trusted contacts and move to a well-lit public place or verified police/hospital safe zone.',
+        hospital: 'Nearest sample safe zones around Jaipur include SMS Hospital (26.9190, 75.7850) and Central Police Station (26.9080, 75.7900). Always verify local facility hours.',
+        solo: 'Enable Women & Solo Safety Mode, keep Family Live Tracking active when travelling at night, avoid isolated outskirts, and use official pre-paid taxis.',
+        scam: 'Verify tour guides and transport via official tourism desks, agree on fares upfront, and never hand over your passport or phone to strangers.'
+      },
+      hi: {
+        emergency: 'तुरंत खतरे में भारत में 112 पर कॉल करें। अपने विश्वसनीय संपर्कों को GPS लोकेशन भेजें और किसी सुरक्षित सार्वजनिक स्थान या पुलिस स्टेशन जाएं।',
+        hospital: 'जयपुर के पास सैंपल सेफ ज़ोन में SMS हॉस्पिटल और सेंट्रल पुलिस स्टेशन शामिल हैं।',
+        solo: 'अकेले यात्रा करते समय वेल-लिट मुख्य सड़कों का उपयोग करें और परिवार के साथ लाइव लोकेशन साझा करें।',
+        scam: 'केवल आधिकारिक टूरिस्ट हेल्प डेस्क और सत्यापित टैक्सी सेवाओं का ही उपयोग करें।'
+      },
+      ta: {
+        emergency: 'உடனடி ஆபத்தில் இந்தியாவில் 112 ஐ அழைக்கவும். உங்கள் GPS இருப்பிடத்தை குடும்பத்தாருடன் பகிருங்கள்.',
+        hospital: 'அருகிலுள்ள மருத்துவமனை மற்றும் காவல் நிலையங்களை Smart Map இல் பார்க்கவும்.',
+        solo: 'இரவில் பாதுகாப்பான வெளிச்சமான இடங்களில் பயணிக்கவும்; அதிகாரப்பூர்வ டாக்சிகளை பயன்படுத்தவும்.',
+        scam: 'அங்கீகரிக்கப்பட்ட வழிகாட்டிகள் மற்றும் சுற்றுலா மையங்களை மட்டும் நம்பவும்.'
+      },
+      te: {
+        emergency: 'తక్షణ ప్రమాదంలో భారతదేశంలో 112 కు కాల్ చేయండి. మీ GPS స్థానాన్ని కుటుంబ సభ్యులతో పంచుకోండి.',
+        hospital: 'సమీప ఆసుపత్రి మరియు పోలీస్ స్టేషన్లను Smart Map లో చూడండి.',
+        solo: 'రాత్రి వేళల్లో వెలుతురు ఉన్న ప్రధాన రహదారుల్లోనే ప్రయాణించండి.',
+        scam: 'అధికారిక టూరిస్ట్ డెస్క్ మరియు ధృవీకరించిన టాక్సీలను మాత్రమే ఉపయోగించండి.'
+      },
+      bn: {
+        emergency: 'জরুরি বিপদে ভারতে 112 নম্বরে কল করুন এবং আপনার GPS লোকেশন পরিবারকে জানান।',
+        hospital: 'নিকটতম হাসপাতাল ও পুলিশ স্টেশনের জন্য Smart Map দেখুন।',
+        solo: 'রাতে আলোকিত প্রধান রাস্তায় চলাচল করুন এবং পরিবারকে লাইভ লোকেশন শেয়ার করুন।',
+        scam: 'শুধুমাত্র সরকারি পর্যটন কেন্দ্র ও অনুমোদিত ট্যাক্সি ব্যবহার করুন।'
+      }
+    };
+
+    function addBubble(role, text) {
+      const win = document.getElementById('sbChatWindow');
+      const div = document.createElement('div');
+      div.className = 'chat-bubble ' + role;
+      div.textContent = text;
+      win.appendChild(div);
+      win.scrollTop = win.scrollHeight;
+    }
+
+    function sendChat(msg) {
+      const text = msg.trim();
+      if (!text) return;
+      addBubble('user', text);
+      document.getElementById('sbChatInput').value = '';
+      const lang = document.getElementById('sbChatLang').value;
+      const bank = CHAT_REPLIES[lang] || CHAT_REPLIES.en;
+      const low = text.toLowerCase();
+      let reply = bank.emergency;
+      if (/hospital|police|station|clinic|help/.test(low)) reply = bank.hospital;
+      else if (/solo|women|night|safe/.test(low)) reply = bank.solo;
+      else if (/scam|taxi|fraud|guide/.test(low)) reply = bank.scam;
+      addBubble('bot', reply);
+      if (document.getElementById('sbSpeakToggle').checked && 'speechSynthesis' in window) {
+        try {
+          window.speechSynthesis.cancel();
+          const u = new SpeechSynthesisUtterance(reply);
+          u.lang = { en: 'en-IN', hi: 'hi-IN', ta: 'ta-IN', te: 'te-IN', bn: 'bn-IN' }[lang] || 'en-IN';
+          window.speechSynthesis.speak(u);
+        } catch (e) {}
+      }
+    }
+    document.getElementById('sbChatForm')?.addEventListener('submit', (e) => { e.preventDefault(); sendChat(document.getElementById('sbChatInput').value); });
+    document.querySelectorAll('.sb-chat-chip').forEach(b => b.addEventListener('click', () => sendChat(b.textContent)));
+
+    // Initial render
+    updatePosition(26.9124, 75.7873, 'Jaipur Central (Default)');
+    runTriage();
+    renderQueue();
+    renderDemoQr('Aarav Sharma|O+|Penicillin');
+  })();
+  </script>
+</body>
+</html>

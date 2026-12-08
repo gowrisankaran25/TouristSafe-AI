@@ -83,7 +83,9 @@ def create_app(config_name: str | None = None) -> Flask:
 
     @app.route("/health")
     def health():
-        return jsonify({"status": "ok", "service": "TouristSafe AI", "time": datetime.utcnow().isoformat()})
+        resp = jsonify({"status": "ok", "service": "TouristSafe AI", "time": datetime.utcnow().isoformat()})
+        resp.headers["Access-Control-Allow-Origin"] = "*"
+        return resp
 
     @app.route("/offline")
     def offline():
