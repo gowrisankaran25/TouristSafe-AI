@@ -2,6 +2,8 @@
 
 TouristSafe AI is a full-stack, AI-powered tourist protection and emergency response platform built with **Python Flask**, **Flask-SocketIO**, **SQLAlchemy**, **Leaflet.js**, **Chart.js**, **Scikit-learn**, and **OpenCV**, styled with a neutral charcoal glassmorphism command-center UI (light + dark + system theme).
 
+[![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/gowrisankaran25/TouristSafe-AI)
+
 > **Important Safety & Honesty Notice:**
 > - This application coordinates emergency workflows and records alerts, but **does not automatically dispatch police or ambulance services**. For immediate danger in India, call **112**.
 > - Email (SMTP), SMS Gateway, and Firebase Cloud Messaging (FCM) only send external alerts when valid credentials are configured in `.env`. Otherwise they are recorded as `Skipped` with the exact reason — delivery is never faked.
