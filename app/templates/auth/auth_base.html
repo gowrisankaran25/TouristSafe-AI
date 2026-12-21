@@ -8,7 +8,6 @@
   <link rel="apple-touch-icon" href="{{ url_for('static', filename='icons/apple-touch-icon.png') }}">
   <link rel="icon" type="image/png" sizes="32x32" href="{{ url_for('static', filename='icons/favicon-32.png') }}">
   <title>{% block title %}Account{% endblock %} · TouristSafe AI</title>
-  <script src="{{ url_for('static', filename='js/theme.js') }}"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap">
@@ -17,7 +16,6 @@
   <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
 </head>
 <body class="auth-wrap">
-  {% set theme_switch_class = 'auth-theme-toggle' %}{% include 'partials/theme_switch.html' %}
   <div class="auth-card">
     <div class="auth-head text-center">
       <a href="{{ url_for('auth.index') }}" class="d-inline-flex align-items-center gap-2 text-white text-decoration-none">
