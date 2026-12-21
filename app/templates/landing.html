@@ -8,7 +8,6 @@
   <link rel="apple-touch-icon" href="{{ url_for('static', filename='icons/apple-touch-icon.png') }}">
   <link rel="icon" type="image/png" sizes="32x32" href="{{ url_for('static', filename='icons/favicon-32.png') }}">
   <title>TouristSafe AI — Intelligent Tourist Protection &amp; Emergency Rescue Ecosystem</title>
-  <script src="{{ url_for('static', filename='js/theme.js') }}"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap">
@@ -26,7 +25,6 @@
       <a class="nav-link d-none d-md-block" href="#features">AI &amp; Capabilities</a>
       <a class="nav-link d-none d-md-block" href="#roles">Ecosystem</a>
       <a class="nav-link d-none d-md-block" href="#safety">Safety Notice</a>
-      {% set theme_switch_class = 'ms-2' %}{% include 'partials/theme_switch.html' %}
       <a class="btn btn-soft btn-sm ms-2" href="{{ url_for('auth.login') }}">Log in</a>
       <a class="btn btn-primary btn-sm ms-2" href="{{ url_for('auth.register') }}">Get started <i class="fa-solid fa-arrow-right ms-1"></i></a>
     </div>
