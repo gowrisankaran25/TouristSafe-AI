@@ -38,13 +38,16 @@ migrate = Migrate()
 csrf = TokenAwareCSRFProtect()
 
 # Threading works on Windows, Linux and macOS without extra native dependencies.
-# A production deployment can switch to gevent/eventlet by installing them and
-# changing async_mode through the environment variable.
+# The gevent-websocket production worker requires gevent; default to it in
+# production so a blueprint env sync delay cannot break app boot.
 import os  # noqa: E402
 
+_default_async_mode = (
+    "gevent" if os.environ.get("FLASK_CONFIG") == "production" else "threading"
+)
 socketio = SocketIO(
     cors_allowed_origins=os.environ.get("SOCKETIO_CORS_ORIGINS", "self"),
-    async_mode=os.environ.get("SOCKETIO_ASYNC_MODE", "threading"),
+    async_mode=os.environ.get("SOCKETIO_ASYNC_MODE") or _default_async_mode,
     logger=False,
     engineio_logger=False,
 )

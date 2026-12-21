@@ -142,6 +142,9 @@ class ProductionConfig(Config):
     TESTING = False
     SESSION_COOKIE_SECURE = True
     PREFERRED_URL_SCHEME = "https"
+    # Production must never inherit the permissive development default. An
+    # explicit DEMO_MODE=true is still rejected by init_app below.
+    DEMO_MODE = os.environ.get("DEMO_MODE", "false").lower() in ("1", "true", "yes")
 
     @staticmethod
     def init_app(app):
