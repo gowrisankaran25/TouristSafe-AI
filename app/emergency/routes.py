@@ -79,10 +79,14 @@ def _create_sos_record(
     db.session.add(alert)
     db.session.flush()
 
-    user.last_latitude = float(lat)
-    user.last_longitude = float(lng)
-    user.last_location_at = alert.reported_at
-    user.last_location_accuracy = accuracy
+    # An SOS coordinate must not silently re-enable location sharing after the
+    # tourist withdrew consent. The alert keeps its own coordinates, but the
+    # live "last known location" field stays cleared.
+    if getattr(user, "location_sharing", False):
+        user.last_latitude = float(lat)
+        user.last_longitude = float(lng)
+        user.last_location_at = alert.reported_at
+        user.last_location_accuracy = accuracy
 
     summary = notify_new_sos(alert)
     db.session.add(audit(
@@ -275,18 +279,32 @@ def api_send_sos():
 
 @emergency_bp.route("/api/emergency/sync-offline", methods=["POST"])
 @api_auth_required(Role.TOURIST.value)
+@rate_limit(limit=30, scope="offline_sync")
 def api_sync_offline_sos():
-    """Synchronise offline-queued SOS alerts once connectivity returns."""
+    """Synchronise offline-queued SOS alerts once connectivity returns.
+
+    The response reports exactly which client event IDs were accepted so the
+    browser can remove only those entries from its local queue. Invalid events
+    stay queued instead of being silently discarded.
+    """
     data = request.get_json(silent=True) or {}
     events = data.get("events") or []
     if not isinstance(events, list) or len(events) > 20:
         return jsonify({"error": "Provide a list of up to 20 offline SOS events."}), 400
 
     synced = []
+    accepted_ids = []
+    rejected_ids = []
+    allowed_sources = {"manual", "one_tap", "voice", "shake", "offline_sync"}
     for item in events:
+        if not isinstance(item, dict):
+            rejected_ids.append("")
+            continue
+        client_event_id = str(item.get("client_event_id") or "")[:64]
         lat = item.get("latitude", current_user.last_latitude)
         lng = item.get("longitude", current_user.last_longitude)
         if not valid_coordinates(lat, lng):
+            rejected_ids.append(client_event_id)
             continue
         queued_at = utcnow()
         if item.get("queued_at"):
@@ -294,20 +312,35 @@ def api_sync_offline_sos():
                 queued_at = datetime.fromisoformat(str(item["queued_at"]).replace("Z", "+00:00"))
             except ValueError:
                 pass
+        source = str(item.get("trigger_source") or "offline_sync")[:24]
+        if source not in allowed_sources:
+            source = "offline_sync"
         alert, _, duplicate = _create_sos_record(
             current_user,
             float(lat),
             float(lng),
             accuracy=item.get("accuracy"),
             description=str(item.get("description") or "Offline queued emergency SOS")[:500],
-            trigger_source="offline_sync",
+            trigger_source=source,
             category_override=str(item.get("category") or "")[:32],
-            client_event_id=str(item.get("client_event_id") or "") or None,
+            client_event_id=client_event_id or None,
             offline_queued_at=queued_at,
         )
-        synced.append({"incident_id": alert.incident_id, "alert_id": alert.id, "duplicate": duplicate})
+        synced.append({
+            "incident_id": alert.incident_id,
+            "alert_id": alert.id,
+            "client_event_id": client_event_id,
+            "duplicate": duplicate,
+        })
+        if client_event_id:
+            accepted_ids.append(client_event_id)
     db.session.commit()
-    return jsonify({"synced": synced, "count": len(synced)})
+    return jsonify({
+        "synced": synced,
+        "count": len(synced),
+        "accepted_event_ids": accepted_ids,
+        "rejected_event_ids": rejected_ids,
+    })
 
 
 @emergency_bp.route("/emergency/alerts/<int:alert_id>/evidence", methods=["POST"])

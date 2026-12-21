@@ -173,6 +173,14 @@ def create_app(config_name: str | None = None) -> Flask:
 
     register_commands(app)
 
+    # Run additive schema upgrades once at process startup instead of on the
+    # first HTTP request. Health checks and socket clients never trigger DDL.
+    if not app.config.get("TESTING"):
+        from scripts.migrate_db import upgrade_schema
+
+        with app.app_context():
+            upgrade_schema()
+
     from .background import start_background_worker  # noqa: E402
 
     start_background_worker(app)

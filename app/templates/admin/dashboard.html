@@ -52,8 +52,8 @@
   <div class="col-xl-4">
     <div class="card-soft mb-4">
       <div class="card-header"><i class="fa-solid fa-users-viewfinder me-2 text-info"></i>Live Sharing Tourists</div>
-      <div class="card-body p-0"><div class="table-responsive"><table class="table-app"><thead><tr><th>Tourist</th><th>Position</th><th>Updated</th></tr></thead><tbody id="liveTableBody">
-        {% for u in live_tourists %}<tr><td><strong>{{ u.display_name }}</strong><br><span class="text-muted small">@{{ u.username }}</span></td><td class="small mono-telemetry">{{ '%.4f'|format(u.last_latitude) }}, {{ '%.4f'|format(u.last_longitude) }}</td><td class="small">{{ u.last_location_at|timeago }}</td></tr>{% endfor %}
+      <div class="card-body p-0"><div class="table-responsive"><table class="table-app"><thead><tr><th>Tourist</th><th>Position</th><th>Accuracy</th><th>Updated</th></tr></thead><tbody id="liveTableBody">
+        {% for u in live_tourists %}<tr><td><strong>{{ u.display_name }}</strong><br><span class="text-muted small">@{{ u.username }}</span></td><td class="small mono-telemetry">{{ '%.4f'|format(u.last_latitude) }}, {{ '%.4f'|format(u.last_longitude) }}</td><td class="small">{{ '± %.0f m'|format(u.last_location_accuracy) if u.last_location_accuracy else '—' }}</td><td class="small">{{ u.last_location_at|timeago }}</td></tr>{% endfor %}
       </tbody></table></div></div>
     </div>
 

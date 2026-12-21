@@ -299,13 +299,16 @@ def api_retrain_model():
     verified_csv = None
     try:
         if "dataset" in request.files and request.files["dataset"].filename:
-            ds_file = request.files["dataset"]
             folder = current_app.config.get("DATASET_UPLOAD_FOLDER") or os.path.join(
                 current_app.instance_path, "datasets"
             )
-            os.makedirs(folder, exist_ok=True)
-            verified_csv = os.path.join(folder, "verified_crime_dataset.csv")
-            ds_file.save(verified_csv)
+            stored = save_secure_upload(
+                request.files["dataset"],
+                subfolder="datasets",
+                allowed_extensions={"csv"},
+                folder=folder,
+            )
+            verified_csv = stored["abs_path"]
         clear_model_cache()
         result = train_model(verified_csv=verified_csv)
         db.session.add(audit(

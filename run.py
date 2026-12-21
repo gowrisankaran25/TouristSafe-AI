@@ -12,16 +12,6 @@ from app import create_app, socketio
 app = create_app(os.environ.get("FLASK_CONFIG", "development"))
 
 
-@app.before_request
-def ensure_database():
-    """Create or safely upgrade tables automatically on first launch."""
-    if not getattr(app, "_database_ready", False):
-        from scripts.migrate_db import upgrade_schema
-
-        upgrade_schema()
-        app._database_ready = True
-
-
 if __name__ == "__main__":
     print("\n  TouristSafe AI starting at http://127.0.0.1:5000")
     print("  Demo accounts (after `python scripts/seed_data.py`):")

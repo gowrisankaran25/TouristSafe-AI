@@ -45,9 +45,17 @@
       });
       if (resp.ok) {
         const data = await resp.json();
-        saveOfflineQueue([]);
-        window.dispatchEvent(new CustomEvent('touristsafe:offline-synced', { detail: data }));
-        return data;
+        // Remove only events the server accepted. Rejected/invalid events stay
+        // queued so an SOS is never silently lost during synchronisation.
+        const acceptedIds = new Set(
+          (data.accepted_event_ids || (data.synced || []).map((item) => item.client_event_id).filter(Boolean))
+            .map(String)
+        );
+        const remaining = queue.filter((event) => !acceptedIds.has(String(event.client_event_id || '')));
+        saveOfflineQueue(remaining);
+        const result = Object.assign({ remaining: remaining.length }, data);
+        window.dispatchEvent(new CustomEvent('touristsafe:offline-synced', { detail: result }));
+        return result;
       }
     } catch (e) {}
     return { synced: 0 };

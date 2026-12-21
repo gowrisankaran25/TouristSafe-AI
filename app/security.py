@@ -109,9 +109,15 @@ def api_auth_required(*roles):
     return decorator
 
 
-def save_secure_upload(file_storage, subfolder: str = "evidence", allowed_extensions: set[str] | None = None) -> dict:
+def save_secure_upload(
+    file_storage,
+    subfolder: str = "evidence",
+    allowed_extensions: set[str] | None = None,
+    folder: str | None = None,
+) -> dict:
     """Validate and store an uploaded file safely with a randomized UUID name.
 
+    ``folder`` can override the storage root (used for non-public dataset uploads).
     Returns dict with keys: filename, rel_path, abs_path, mime_type, size, is_image.
     Raises ValueError on validation failure.
     """
@@ -144,7 +150,7 @@ def save_secure_upload(file_storage, subfolder: str = "evidence", allowed_extens
         except Exception as exc:
             raise ValueError("Invalid or corrupted image file.") from exc
 
-    upload_root = current_app.config.get("EVIDENCE_UPLOAD_FOLDER") or os.path.join(
+    upload_root = folder or current_app.config.get("EVIDENCE_UPLOAD_FOLDER") or os.path.join(
         current_app.root_path, "static", "uploads", subfolder
     )
     os.makedirs(upload_root, exist_ok=True)

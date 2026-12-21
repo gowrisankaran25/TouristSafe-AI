@@ -13,7 +13,8 @@
             <input class="form-check-input" type="checkbox" id="voiceSpeakToggle">
             <label class="form-check-label" for="voiceSpeakToggle">Speak replies</label>
           </div>
-          <select id="chatLanguage" class="form-select form-select-sm" style="width:auto">
+          <label class="visually-hidden" for="chatLanguage">Assistant language</label>
+          <select id="chatLanguage" class="form-select form-select-sm" style="width:auto" aria-label="Assistant language">
             <option value="en" {{ 'selected' if current_user.preferred_language == 'en' }}>English</option>
             <option value="hi" {{ 'selected' if current_user.preferred_language == 'hi' }}>हिन्दी (Hindi)</option>
             <option value="ta" {{ 'selected' if current_user.preferred_language == 'ta' }}>தமிழ் (Tamil)</option>
@@ -38,9 +39,10 @@
           <button type="button" class="suggestion-chip" data-question="How do I use the SOS feature?">Use SOS</button>
         </div>
         <form id="chatForm" class="d-flex gap-2">
-          <button type="button" id="voiceMicBtn" class="btn btn-soft" title="Voice input"><i class="fa-solid fa-microphone"></i></button>
-          <input id="chatInput" class="form-control" placeholder="Ask about emergencies, nearest hospital, police, or safety precautions…" maxlength="1000" required>
-          <button id="chatSend" class="btn btn-primary px-4"><i class="fa-solid fa-paper-plane"></i></button>
+          <button type="button" id="voiceMicBtn" class="btn btn-soft" title="Voice input" aria-label="Voice input"><i class="fa-solid fa-microphone"></i></button>
+          <label class="visually-hidden" for="chatInput">Message to the safety assistant</label>
+          <input id="chatInput" class="form-control" aria-label="Message to the safety assistant" placeholder="Ask about emergencies, nearest hospital, police, or safety precautions…" maxlength="1000" required>
+          <button id="chatSend" class="btn btn-primary px-4" aria-label="Send message"><i class="fa-solid fa-paper-plane"></i></button>
         </form>
       </div>
     </div>

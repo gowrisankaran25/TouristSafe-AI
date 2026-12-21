@@ -35,18 +35,6 @@
       <div class="card-header d-flex justify-content-between align-items-center"><span><i class="fa-solid fa-map-location-dot me-2 text-primary"></i>Incident location &amp; nearby zones</span><button type="button" id="admDetailMapThemeBtn" class="btn btn-sm btn-soft"><i class="fa-solid fa-sun me-1"></i>Light Map</button></div>
       <div class="card-body p-0"><div class="map-shell map-dark-tiles"><div id="map"></div><div class="map-legend"><span class="legend-dot" style="background:#16a34a"></span>Safe zone <span class="legend-dot ms-3" style="background:#dc2626"></span>Risk zone <span class="legend-dot ms-3" style="background:#2563eb"></span>Incident</div></div></div>
     </div>
-    <div class="card-soft mb-4">
-      <div class="card-header"><i class="fa-solid fa-paper-plane me-2 text-info"></i>Notification Dispatch Log ({{ notifications|length }})</div>
-      <div class="card-body p-0"><ul class="list-group list-group-flush small">
-        {% for n in notifications %}
-          <li class="list-group-item d-flex justify-content-between align-items-start">
-            <div><strong>{{ n.channel|upper }}</strong> {{ '→ ' ~ n.recipient if n.recipient else '' }}<div class="field-hint">{{ n.provider_detail }}</div></div>
-            <span class="badge-soft {{ n.status|lower }}">{{ n.status }}</span>
-          </li>
-        {% endfor %}
-        {% if not notifications %}<li class="list-group-item text-muted">No notifications logged.</li>{% endif %}
-      </ul></div>
-    </div>
     <div class="card-soft">
       <div class="card-header"><i class="fa-solid fa-file-lines me-2 text-primary"></i>Incident report</div>
       <div class="card-body">

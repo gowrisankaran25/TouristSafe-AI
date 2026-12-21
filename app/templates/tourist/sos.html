@@ -12,9 +12,9 @@
       </div>
       <form id="sosForm" method="POST" action="{{ url_for('emergency.send_sos') }}" enctype="multipart/form-data" novalidate>
         {{ form.hidden_tag() }}
-        {{ form.latitude(id="sosLat") }}
-        {{ form.longitude(id="sosLng") }}
-        {{ form.accuracy(id="sosAcc") }}
+        {{ form.latitude(id="sosLat", value=(current_user.last_latitude if has_coords else '')) }}
+        {{ form.longitude(id="sosLng", value=(current_user.last_longitude if has_coords else '')) }}
+        {{ form.accuracy(id="sosAcc", value=(current_user.last_location_accuracy if has_coords else '')) }}
         <input type="hidden" name="trigger_source" id="triggerSource" value="manual">
         <div class="sos-check mb-3">
           <div class="d-flex justify-content-between align-items-center mb-2">
@@ -167,9 +167,31 @@
     }, { enableHighAccuracy: true, timeout: 15000 });
   });
 
+  function queueOrNotifyFailure(sourceName, lat, lng, desc, cat, errorText) {
+    if (window.TouristSafeOffline) {
+      const count = window.TouristSafeOffline.queueSOS({
+        latitude: lat, longitude: lng, accuracy: parseFloat(accInput.value) || null,
+        description: desc, category: cat, trigger_source: sourceName,
+      });
+      const box = document.getElementById('offlineQueueNotice');
+      box.classList.remove('d-none');
+      box.innerHTML = `<i class="fa-solid fa-plug-circle-xmark"></i><span>Connection failed. SOS queued locally (${count} pending) and will sync automatically. Call 112 directly if you are in immediate danger.</span>`;
+    }
+    const live = document.getElementById('sosLiveStatus');
+    if (live) live.textContent = 'SOS queued on this device. Call 112 if in immediate danger.';
+    window.TouristSafeUI?.toast(errorText || 'Network error. Call 112 if in danger.', 'danger');
+  }
+
   async function triggerProgrammaticSOS(sourceName) {
-    const lat = parseFloat(latInput.value) || 26.9124;
-    const lng = parseFloat(lngInput.value) || 75.7873;
+    const lat = parseFloat(latInput.value);
+    const lng = parseFloat(lngInput.value);
+    if (!Number.isFinite(lat) || !Number.isFinite(lng) || Math.abs(lat) > 90 || Math.abs(lng) > 180) {
+      const msg = 'Your location is not available yet. Tap Detect, allow location access, or call 112 directly.';
+      const live = document.getElementById('sosLiveStatus');
+      if (live) live.textContent = msg;
+      window.TouristSafeUI?.toast(msg, 'danger');
+      return;
+    }
     const desc = (document.getElementById('sosDesc').value || (sourceName + ' SOS triggered')).trim();
     const cat = document.getElementById('sosCategory').value;
     const live = document.getElementById('sosLiveStatus');
@@ -199,18 +221,19 @@
         window.TouristSafeUI?.toast(data.error || 'Could not send SOS.', 'danger');
       }
     } catch (error) {
-      if (live) live.textContent = 'Network error. SOS could not be sent. Call 112 if in immediate danger.';
-      window.TouristSafeUI?.toast('Network error. Could not send SOS. Call 112 if in danger.', 'danger');
+      queueOrNotifyFailure(sourceName, lat, lng, desc, cat, 'Network error. SOS could not be sent. Call 112 if in immediate danger.');
     }
   }
 
+  function confirmProgrammaticSOS(sourceName, title, message) {
+    window.TouristSafeUI.confirm(title, message, () => triggerProgrammaticSOS(sourceName), 'Send SOS Now', 'btn-danger');
+  }
+
   document.getElementById('oneTapFastBtn').addEventListener('click', () => {
-    window.TouristSafeUI.confirm(
+    confirmProgrammaticSOS(
+      'one_tap',
       'Confirm One-Tap Express SOS',
-      'Send an immediate SOS alert with your current GPS coordinates to Command Admins and configured contacts?',
-      () => triggerProgrammaticSOS('one_tap'),
-      'Send SOS Now',
-      'btn-danger'
+      'Send an immediate SOS alert with your current GPS coordinates to Command Admins and configured contacts?'
     );
   });
 
@@ -244,7 +267,11 @@
           if (/(help|emergency|sos|danger|bachao|madad)/.test(text)) {
             rec.stop(); rec = null;
             document.getElementById('sosDesc').value = 'Voice-activated SOS: ' + text;
-            triggerProgrammaticSOS('voice');
+            confirmProgrammaticSOS(
+              'voice',
+              'Confirm Voice-Activated SOS',
+              'A distress keyword was detected. Send an SOS with your current location to Command Admins?'
+            );
           }
         };
         rec.start();
@@ -267,6 +294,28 @@
   }
   document.getElementById('cancelShakeBtn').addEventListener('click', cancelShake);
 
+  // iOS requires an explicit motion permission grant before devicemotion fires.
+  async function ensureMotionPermission() {
+    if (typeof DeviceMotionEvent !== 'undefined' && typeof DeviceMotionEvent.requestPermission === 'function') {
+      try {
+        const state = await DeviceMotionEvent.requestPermission();
+        if (state !== 'granted') {
+          shakeToggle.checked = false;
+          window.TouristSafeUI?.toast('Motion access is required for shake-to-alert. Use the SOS button instead.', 'warning');
+          return false;
+        }
+      } catch (e) {
+        shakeToggle.checked = false;
+        window.TouristSafeUI?.toast('Motion access was not granted. Use the SOS button instead.', 'warning');
+        return false;
+      }
+    }
+    return true;
+  }
+  shakeToggle?.addEventListener('change', async () => {
+    if (shakeToggle.checked && !(await ensureMotionPermission())) return;
+  });
+
   window.addEventListener('devicemotion', (ev) => {
     if (!shakeToggle || !shakeToggle.checked || shakeTimer) return;
     const acc = ev.accelerationIncludingGravity || ev.acceleration;
@@ -282,7 +331,11 @@
         secSpan.textContent = left;
         if (left <= 0) {
           cancelShake();
-          triggerProgrammaticSOS('shake');
+          confirmProgrammaticSOS(
+            'shake',
+            'Confirm Shake-to-Alert SOS',
+            'A shake was detected. Send an SOS with your current location? Choose Cancel if it was accidental.'
+          );
         }
       }, 1000);
     }

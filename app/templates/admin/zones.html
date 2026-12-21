@@ -14,7 +14,7 @@
       {% if safe_zones %}<div class="table-responsive"><table class="table-app"><thead><tr><th>Name / category</th><th>Coordinates</th><th>Verified</th><th></th></tr></thead><tbody>
         {% for z in safe_zones %}<tr><td><strong>{{ z.name }}</strong><div class="field-hint">{{ z.category }}</div></td><td class="small">{{ '%.4f'|format(z.latitude) }}, {{ '%.4f'|format(z.longitude) }}</td><td class="small">{{ z.verified_on or 'Not verified' }}</td><td class="text-end">
           <a class="btn btn-sm btn-soft" href="{{ url_for('admin.zone_edit', kind='safe', zone_id=z.id) }}"><i class="fa-solid fa-pen"></i></a>
-          <form class="d-inline" method="POST" action="{{ url_for('admin.zone_delete', kind='safe', zone_id=z.id) }}" data-confirm="Delete {{ z.name }}?">{{ csrf_token() }}<button class="btn btn-sm btn-outline-danger"><i class="fa-solid fa-trash"></i></button></form>
+          <form class="d-inline" method="POST" action="{{ url_for('admin.zone_delete', kind='safe', zone_id=z.id) }}" data-confirm="Delete {{ z.name }}?"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn btn-sm btn-outline-danger"><i class="fa-solid fa-trash"></i></button></form>
         </td></tr>{% endfor %}
       </tbody></table></div>{% else %}<div class="p-3 text-muted small">No safe zones.</div>{% endif %}
     </div></div>
@@ -24,7 +24,7 @@
       {% if risk_zones %}<div class="table-responsive"><table class="table-app"><thead><tr><th>Name</th><th>Level</th><th>Incidents</th><th></th></tr></thead><tbody>
         {% for z in risk_zones %}<tr><td><strong>{{ z.name }}</strong><div class="field-hint">{{ z.verified_on or 'Not verified' }}</div></td><td><span class="badge-soft {{ z.risk_level|lower }}">{{ z.risk_level }}</span></td><td>{{ z.incident_count }}</td><td class="text-end">
           <a class="btn btn-sm btn-soft" href="{{ url_for('admin.zone_edit', kind='risk', zone_id=z.id) }}"><i class="fa-solid fa-pen"></i></a>
-          <form class="d-inline" method="POST" action="{{ url_for('admin.zone_delete', kind='risk', zone_id=z.id) }}" data-confirm="Delete {{ z.name }}?">{{ csrf_token() }}<button class="btn btn-sm btn-outline-danger"><i class="fa-solid fa-trash"></i></button></form>
+          <form class="d-inline" method="POST" action="{{ url_for('admin.zone_delete', kind='risk', zone_id=z.id) }}" data-confirm="Delete {{ z.name }}?"><input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button class="btn btn-sm btn-outline-danger"><i class="fa-solid fa-trash"></i></button></form>
         </td></tr>{% endfor %}
       </tbody></table></div>{% else %}<div class="p-3 text-muted small">No risk zones.</div>{% endif %}
     </div></div>

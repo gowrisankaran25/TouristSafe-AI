@@ -68,6 +68,21 @@
           </div>
         </form>
         <div id="safeRouteResult" aria-live="polite"></div>
+        <div class="field-hint mt-2">Grid-based decision support — not road-network routing. Verify routes locally and call 112 in immediate danger.</div>
+      </div>
+    </div>
+
+    <div class="card-soft mb-4">
+      <div class="card-header"><i class="fa-solid fa-hospital me-2 text-info"></i>Nearby Emergency Services</div>
+      <div class="card-body small">
+        <div id="serviceFilters" class="d-flex flex-wrap gap-1 mb-2" role="group" aria-label="Filter emergency services">
+          <button type="button" class="btn btn-sm btn-soft active" data-service="all">All</button>
+          <button type="button" class="btn btn-sm btn-soft" data-service="hospital">Hospitals</button>
+          <button type="button" class="btn btn-sm btn-soft" data-service="police">Police</button>
+          <button type="button" class="btn btn-sm btn-soft" data-service="pharmacy">Pharmacies</button>
+        </div>
+        <div id="nearbyServices" class="small text-muted" aria-live="polite">Loading services…</div>
+        <div class="field-hint mt-2">Entries come from the zone directory; distances use your last shared position. Verify locally before travelling.</div>
       </div>
     </div>
 

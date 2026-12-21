@@ -37,6 +37,9 @@ services:
         value: "false"
       - key: LIVE_WEATHER_ENABLED
         value: "false"
+      # Match the gevent-websocket Gunicorn worker used in startCommand.
+      - key: SOCKETIO_ASYNC_MODE
+        value: gevent
       # Optional alert channels — leave blank to disable email/SMS.
       - key: MAIL_USERNAME
         sync: false

@@ -12,6 +12,7 @@ from datetime import timedelta
 
 import requests
 from flask import current_app
+from sqlalchemy import func, or_
 
 from ..extensions import db, mail, socketio
 from ..models import Notification, NotificationChannel, Role, SOSAlert, User, utcnow
@@ -366,12 +367,16 @@ def notify_geofence_event(user: User, zone_name: str, zone_type: str, event_type
 
 
 def retry_failed_notifications(limit: int = 25) -> dict:
-    """Retry Failed notifications that have remaining retry budget."""
+    """Retry Failed/Skipped notifications that have remaining retry budget."""
     now = utcnow()
+    # Skipped notifications are retried too: a provider may be configured after
+    # the original attempt failed. Backoff below prevents burning the budget
+    # every minute while a provider stays unconfigured.
     pending = (
         Notification.query.filter(
-            Notification.status == "Failed",
+            Notification.status.in_(["Failed", "Skipped"]),
             Notification.retry_count < Notification.max_retries,
+            or_(Notification.next_retry_at.is_(None), Notification.next_retry_at <= now),
         )
         .order_by(Notification.created_at.asc())
         .limit(limit)
@@ -385,6 +390,8 @@ def retry_failed_notifications(limit: int = 25) -> dict:
             if not email_configured():
                 note.status = "Skipped"
                 note.provider_detail = "Email disabled during retry"
+                note.last_error = note.provider_detail[:255]
+                note.next_retry_at = now + timedelta(minutes=2 ** note.retry_count)
                 stats["skipped"] += 1
                 continue
             ok, detail = send_email(note.subject, [note.recipient], note.message)
@@ -392,6 +399,8 @@ def retry_failed_notifications(limit: int = 25) -> dict:
             if not sms_configured():
                 note.status = "Skipped"
                 note.provider_detail = "SMS disabled during retry"
+                note.last_error = note.provider_detail[:255]
+                note.next_retry_at = now + timedelta(minutes=2 ** note.retry_count)
                 stats["skipped"] += 1
                 continue
             ok, detail = send_sms(note.recipient, note.message)
@@ -399,6 +408,8 @@ def retry_failed_notifications(limit: int = 25) -> dict:
             if not fcm_configured():
                 note.status = "Skipped"
                 note.provider_detail = "FCM disabled during retry"
+                note.last_error = note.provider_detail[:255]
+                note.next_retry_at = now + timedelta(minutes=2 ** note.retry_count)
                 stats["skipped"] += 1
                 continue
             ok, detail = send_fcm_push(note.recipient, note.subject, note.message)
@@ -424,15 +435,21 @@ def retry_failed_notifications(limit: int = 25) -> dict:
 
 
 def delivery_stats() -> dict:
-    """Return aggregated notification delivery metrics by status and channel."""
-    all_notes = Notification.query.all()
+    """Return aggregated notification delivery metrics using SQL aggregation."""
+    rows = (
+        db.session.query(Notification.status, Notification.channel, func.count(Notification.id))
+        .group_by(Notification.status, Notification.channel)
+        .all()
+    )
     by_status = {"Sent": 0, "Failed": 0, "Skipped": 0, "Queued": 0}
     by_channel = {"in_app": 0, "email": 0, "sms": 0, "push": 0}
-    for n in all_notes:
-        by_status[n.status] = by_status.get(n.status, 0) + 1
-        by_channel[n.channel] = by_channel.get(n.channel, 0) + 1
+    total = 0
+    for status, channel, count in rows:
+        total += count
+        by_status[status] = by_status.get(status, 0) + count
+        by_channel[channel] = by_channel.get(channel, 0) + count
     return {
-        "total": len(all_notes),
+        "total": total,
         "by_status": by_status,
         "by_channel": by_channel,
         "email_configured": email_configured(),

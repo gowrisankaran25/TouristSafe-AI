@@ -1,8 +1,6 @@
 """Tourist dashboard, Safety ID, medical card, contacts, geofencing and GPS tracking."""
 from __future__ import annotations
 
-from datetime import timedelta
-
 from flask import Blueprint, flash, jsonify, redirect, render_template, request, url_for
 from flask_login import current_user, login_required
 
@@ -33,38 +31,46 @@ tourist_bp = Blueprint("tourist", __name__)
 
 
 def _evaluate_geofences(user, lat: float, lng: float) -> list[dict]:
-    """Check whether coordinates fall inside any active SafeZone or RiskZone/Restricted zone."""
-    triggered = []
-    cutoff = utcnow() - timedelta(minutes=30)
+    """Evaluate active zones using state transitions (entry, exit and re-entry).
 
-    def _recent_exists(z_type: str, z_id: int) -> bool:
-        return (
-            GeofenceEvent.query.filter(
-                GeofenceEvent.user_id == user.id,
-                GeofenceEvent.zone_type == z_type,
-                GeofenceEvent.zone_id == z_id,
-                GeofenceEvent.created_at >= cutoff,
-            ).first()
-            is not None
-        )
+    Only the most recent event per zone is loaded, so repeated GPS pings inside
+    the same zone never create duplicate alerts, and leaving a zone resets the
+    state so the next entry is reported again.
+    """
+    triggered = []
+    last_events: dict[tuple[str, int], GeofenceEvent] = {}
+    for event in (
+        GeofenceEvent.query.filter_by(user_id=user.id)
+        .order_by(GeofenceEvent.created_at.desc(), GeofenceEvent.id.desc())
+        .all()
+    ):
+        last_events.setdefault((event.zone_type, event.zone_id), event)
+
+    def _last(z_type: str, z_id: int):
+        return last_events.get((z_type, z_id))
+
+    def _record(z_type: str, zone, event_type: str, distance_m: float) -> None:
+        db.session.add(GeofenceEvent(
+            user_id=user.id,
+            zone_type=z_type,
+            zone_id=zone.id,
+            zone_name=zone.name,
+            event_type=event_type,
+            latitude=lat,
+            longitude=lng,
+            distance_m=round(distance_m, 1),
+        ))
 
     for rz in RiskZone.query.filter_by(is_active=True).all():
         dist_m = haversine_km(lat, lng, rz.latitude, rz.longitude) * 1000.0
-        if dist_m <= rz.radius_m:
-            z_type = "restricted" if getattr(rz, "is_restricted", False) else "risk"
-            ev_type = "restricted_alert" if z_type == "restricted" else "entered"
-            if not _recent_exists(z_type, rz.id):
-                ev = GeofenceEvent(
-                    user_id=user.id,
-                    zone_type=z_type,
-                    zone_id=rz.id,
-                    zone_name=rz.name,
-                    event_type=ev_type,
-                    latitude=lat,
-                    longitude=lng,
-                    distance_m=round(dist_m, 1),
-                )
-                db.session.add(ev)
+        z_type = "restricted" if getattr(rz, "is_restricted", False) else "risk"
+        inside = dist_m <= rz.radius_m
+        last = _last(z_type, rz.id)
+
+        if inside:
+            if last is None or last.event_type == "exited":
+                ev_type = "restricted_alert" if z_type == "restricted" else "entered"
+                _record(z_type, rz, ev_type, dist_m)
                 notify_geofence_event(user, rz.name, z_type, ev_type)
                 db.session.add(audit(
                     "geofence_triggered",
@@ -81,27 +87,33 @@ def _evaluate_geofences(user, lat: float, lng: float) -> list[dict]:
                 "advice": rz.advice,
                 "distance_m": round(dist_m, 1),
             })
+        elif last is not None and last.event_type in ("entered", "restricted_alert"):
+            _record(z_type, rz, "exited", dist_m)
+            db.session.add(audit(
+                "geofence_exited",
+                f"{z_type}_zone",
+                rz.id,
+                f"Left {rz.name} ({round(dist_m)} m from center)",
+                actor_id=user.id,
+            ))
 
     for sz in SafeZone.query.filter_by(is_active=True).all():
         dist_m = haversine_km(lat, lng, sz.latitude, sz.longitude) * 1000.0
-        if dist_m <= sz.radius_m:
-            if not _recent_exists("safe", sz.id):
-                db.session.add(GeofenceEvent(
-                    user_id=user.id,
-                    zone_type="safe",
-                    zone_id=sz.id,
-                    zone_name=sz.name,
-                    event_type="entered",
-                    latitude=lat,
-                    longitude=lng,
-                    distance_m=round(dist_m, 1),
-                ))
+        inside = dist_m <= sz.radius_m
+        last = _last("safe", sz.id)
+
+        if inside:
+            if last is None or last.event_type == "exited":
+                _record("safe", sz, "entered", dist_m)
+                notify_geofence_event(user, sz.name, "safe", "entered")
             triggered.append({
                 "zone_type": "safe",
                 "zone_name": sz.name,
                 "category": sz.category,
                 "distance_m": round(dist_m, 1),
             })
+        elif last is not None and last.event_type == "entered":
+            _record("safe", sz, "exited", dist_m)
 
     return triggered
 

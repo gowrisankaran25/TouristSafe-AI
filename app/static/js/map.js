@@ -27,6 +27,8 @@
   let currentLat = config.lat || null;
   let currentLng = config.lng || null;
   let heatEnabled = false;
+  let allSafeZones = [];
+  let serviceFilter = 'all';
 
   function esc(value) {
     const div = document.createElement('div');
@@ -50,8 +52,13 @@
     fetch('/api/zones.json', { credentials: 'same-origin' })
       .then((r) => r.ok ? r.json() : Promise.reject(new Error('zones')))
       .then((data) => {
+        allSafeZones = data.safe_zones || [];
+        updateNearbyServices();
         (data.safe_zones || []).forEach((z) => {
-          const iconCls = z.category === 'hospital' || z.category === 'clinic' ? 'fa-kit-medical' : (z.category === 'police' ? 'fa-shield-halved' : 'fa-shield-heart');
+          const cat = (z.category || '').toLowerCase();
+          const iconCls = cat.includes('hospital') || cat.includes('clinic') ? 'fa-kit-medical'
+            : (cat.includes('police') ? 'fa-shield-halved'
+              : (cat.includes('pharmacy') || cat.includes('chemist') ? 'fa-pills' : 'fa-shield-heart'));
           L.circle([z.lat, z.lng], {
             radius: z.radius || 500, color: '#22c55e', fillColor: '#22c55e', fillOpacity: 0.12, weight: 1.5,
           }).bindPopup(zonePopup(z, 'safe')).addTo(safeLayer);
@@ -87,6 +94,62 @@
       });
   }
 
+  function distanceKm(lat1, lng1, lat2, lng2) {
+    const toRad = (d) => d * Math.PI / 180;
+    const dLat = toRad(lat2 - lat1);
+    const dLng = toRad(lng2 - lng1);
+    const a = Math.sin(dLat / 2) ** 2
+      + Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLng / 2) ** 2;
+    return 6371 * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+  }
+
+  function serviceIcon(zone) {
+    const cat = (zone.category || '').toLowerCase();
+    if (cat.includes('hospital') || cat.includes('clinic')) return 'fa-kit-medical';
+    if (cat.includes('police')) return 'fa-shield-halved';
+    if (cat.includes('pharmacy') || cat.includes('chemist')) return 'fa-pills';
+    return 'fa-shield-heart';
+  }
+
+  function updateNearbyServices() {
+    const box = document.getElementById('nearbyServices');
+    if (!box) return;
+    const matches = allSafeZones.filter((z) => {
+      const cat = (z.category || '').toLowerCase();
+      if (serviceFilter === 'hospital') return cat.includes('hospital') || cat.includes('clinic');
+      if (serviceFilter === 'police') return cat.includes('police');
+      if (serviceFilter === 'pharmacy') return cat.includes('pharmacy') || cat.includes('chemist');
+      return true;
+    });
+    if (currentLat != null && currentLng != null) {
+      matches.sort((a, b) => distanceKm(currentLat, currentLng, a.lat, a.lng) - distanceKm(currentLat, currentLng, b.lat, b.lng));
+    }
+    if (!matches.length) {
+      box.innerHTML = 'No mapped services in this category. Ask an administrator to add verified entries.';
+      return;
+    }
+    box.innerHTML = '<ul class="list-group list-group-flush">' + matches.map((z) => {
+      const dist = currentLat != null && currentLng != null
+        ? `<span class="text-muted">${distanceKm(currentLat, currentLng, z.lat, z.lng).toFixed(1)} km away</span>` : '';
+      return `<li class="list-group-item px-0"><button type="button" class="btn btn-link btn-sm p-0 text-start" data-service-lat="${z.lat}" data-service-lng="${z.lng}">`
+        + `<i class="fa-solid ${serviceIcon(z)} me-1"></i><strong>${esc(z.name)}</strong><br>`
+        + `<span class="field-hint">${esc(z.category)} · ${dist || 'Add your location for distance'}</span></button></li>`;
+    }).join('') + '</ul>';
+    box.querySelectorAll('[data-service-lat]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        map.setView([Number(btn.dataset.serviceLat), Number(btn.dataset.serviceLng)], 16);
+      });
+    });
+  }
+
+  document.getElementById('serviceFilters')?.addEventListener('click', (ev) => {
+    const btn = ev.target.closest('button[data-service]');
+    if (!btn) return;
+    serviceFilter = btn.dataset.service;
+    document.querySelectorAll('#serviceFilters button').forEach((b) => b.classList.toggle('active', b === btn));
+    updateNearbyServices();
+  });
+
   function placeMe(lat, lng, accuracy) {
     currentLat = lat;
     currentLng = lng;
@@ -103,6 +166,7 @@
     if (accEl) accEl.textContent = accuracy ? `± ${Math.round(accuracy)} m` : 'not provided';
     const timeEl = document.getElementById('lastUpdateReadout');
     if (timeEl) timeEl.textContent = new Date().toLocaleTimeString();
+    updateNearbyServices();
   }
 
   function showMapMessage(text, tone) {

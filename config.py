@@ -19,6 +19,16 @@ def _database_uri() -> str:
     uri = os.environ.get("DATABASE_URL", "").strip()
     if uri.startswith("postgres://"):      # Heroku-style URL
         uri = "postgresql://" + uri[len("postgres://"):]
+    if uri.startswith("postgresql://"):
+        # SQLAlchemy 2.x resolves the bare postgresql:// dialect to psycopg2.
+        # Production installs psycopg 3, so select that driver explicitly when
+        # it is available. URLs that already declare a driver are untouched.
+        try:
+            import psycopg  # noqa: F401
+        except ImportError:
+            pass
+        else:
+            uri = "postgresql+psycopg://" + uri[len("postgresql://"):]
     if uri:
         return uri
     return "sqlite:///" + os.path.join(BASE_DIR, "instance", "touristsafe.db")
@@ -132,6 +142,17 @@ class ProductionConfig(Config):
     TESTING = False
     SESSION_COOKIE_SECURE = True
     PREFERRED_URL_SCHEME = "https"
+
+    @staticmethod
+    def init_app(app):
+        Config.init_app(app)
+        secret = str(app.config.get("SECRET_KEY") or "")
+        if secret in {"", "dev-only-secret-change-in-production", "replace-with-a-long-random-string-in-production"}:
+            raise RuntimeError(
+                "SECRET_KEY must be set to a long random value in production (see render.yaml)."
+            )
+        if app.config.get("DEMO_MODE"):
+            raise RuntimeError("DEMO_MODE must be false in production.")
 
 
 config = {

@@ -4,6 +4,8 @@ All `/api/*` endpoints accept either:
 - **Session Cookie + CSRF Token** (`X-CSRFToken` header on state-changing `POST`/`PUT`/`DELETE` requests), or
 - **Bearer API Token** (`Authorization: Bearer tsafe_...` or `X-API-Token: tsafe_...`).
 
+Socket.IO clients authenticate the same way: a valid session cookie, an `Authorization: Bearer ...` / `X-API-Token` handshake header, or `auth: {"token": "tsafe_..."}` in the client connect options.
+
 ---
 
 ## 1. Authentication & Tokens
@@ -41,7 +43,7 @@ All `/api/*` endpoints accept either:
 | Method | Endpoint | Auth | Payload / Purpose |
 | --- | --- | --- | --- |
 | `POST` | `/api/emergency/sos` | Tourist | `{"latitude", "longitude", "description?", "trigger_source?", "emergency_category?", "confirm": true}` → Creates SOS with AI triage. |
-| `POST` | `/api/emergency/sync-offline` | Tourist | `{"events": [...]}` → Idempotent sync of offline-queued SOS requests via `client_event_id`. |
+| `POST` | `/api/emergency/sync-offline` | Tourist | `{"events": [...]}` → Idempotent sync of offline-queued SOS requests via `client_event_id`. Response includes `accepted_event_ids`, `rejected_event_ids` and `synced`; clients should remove only accepted IDs from local storage. Original `trigger_source` values (`voice`, `shake`, `one_tap`) are preserved for valid entries. |
 | `GET` | `/api/emergency/<id>/tracking` | Owner / Admin / Assigned Rescue | Live status timeline, rescue team coordinates, distance & ETA. |
 | `POST` | `/api/emergency/escalate-check` | Admin | Evaluates pending unacknowledged SOS alerts past SLA and escalates them. |
 | `POST` | `/api/rescue/location` | Rescue | `{"latitude", "longitude"}` → Streams live rescue unit GPS to Admin & assigned Tourist. |

@@ -41,5 +41,12 @@
 13. `chat_history`: Multilingual chatbot turns and helpfulness feedback.
 14. `tourist_safety_scores`: Historical 0–100 predictive safety scores & component breakdown.
 15. `ai_predictions`: Audit store of predictions across all 8 AI modules with `data_origin` (`demo_synthetic` vs `validated_dataset`).
-16. `geofence_events`: Recorded entry/restricted alerts across safe, risk, and restricted zones.
+16. `geofence_events`: Recorded `entered`, `exited` and `restricted_alert` transitions across safe, risk and restricted zones. Only the latest event per zone is needed to dedupe repeated GPS pings and detect re-entry.
 17. `audit_logs`: Append-only security & compliance log.
+
+## Runtime & Deployment Notes
+
+- `create_app()` runs idempotent additive schema upgrades (`scripts/migrate_db.py`) once per process at startup, before the first HTTP request or Socket.IO connection. No DDL runs on `/health`.
+- The in-process maintenance worker (SLA escalation + notification retries) is single-process by design. Render uses one Gunicorn worker with the gevent-websocket worker class and `SOCKETIO_ASYNC_MODE=gevent`. Set `BACKGROUND_JOBS_ENABLED=false` and use an external scheduler when scaling out.
+- The service worker caches only public pages and static assets; authenticated/admin pages, APIs and evidence uploads are never cached.
+- Socket.IO accepts either the Flask-Login session cookie or a stateless Bearer/X-API-Token handshake. Multi-worker deployments require an external message queue (for example Redis) for room broadcast.

@@ -161,9 +161,23 @@ def incident_detail(alert_id):
         flash("Incident not found.", "danger")
         return redirect(url_for("admin.incidents"))
     assign_form = AssignTeamForm()
+    teams = RescueTeam.query.all()
+    has_alert_location = alert.latitude is not None and alert.longitude is not None
+    teams_with_distance = []
+    for team in teams:
+        distance = None
+        if has_alert_location and team.current_latitude is not None and team.current_longitude is not None:
+            distance = haversine_km(alert.latitude, alert.longitude, team.current_latitude, team.current_longitude)
+        teams_with_distance.append((team, distance))
+    teams_with_distance.sort(key=lambda item: (
+        item[1] if item[1] is not None else float("inf"), item[0].name
+    ))
     assign_form.rescue_team_id.choices = [
-        (t.id, f"{t.team_code} — {t.name} ({t.availability})")
-        for t in RescueTeam.query.order_by(RescueTeam.name).all()
+        (team.id, (
+            f"{team.team_code} — {team.name} ({team.availability})"
+            + (f" · {distance:.1f} km away" if distance is not None else " · location unknown")
+        ))
+        for team, distance in teams_with_distance
     ]
     status_form = StatusForm(obj=alert)
     report = IncidentReport.query.filter_by(sos_alert_id=alert.id).order_by(IncidentReport.created_at.desc()).first()
@@ -514,24 +528,38 @@ def team_availability(team_id):
 
 @admin_bp.route("/admin/analytics")
 def analytics():
-    alerts = SOSAlert.query.order_by(SOSAlert.reported_at).all()
+    # Load only the columns needed for charts instead of full alert objects.
+    alert_rows = db.session.query(
+        SOSAlert.reported_at, SOSAlert.acknowledged_at, SOSAlert.status,
+        SOSAlert.risk_category_at_alert, SOSAlert.emergency_category,
+        SOSAlert.latitude, SOSAlert.longitude, SOSAlert.rescue_team_id,
+        SOSAlert.assigned_at, SOSAlert.resolved_at,
+    ).all()
     months, monthly = [], []
     now = utcnow()
     for offset in range(5, -1, -1):
         month = (now.replace(day=1) - timedelta(days=offset * 30)).replace(day=1)
         key = month.strftime("%Y-%m")
         months.append(month.strftime("%b %Y"))
-        monthly.append(sum(1 for a in alerts if a.reported_at.strftime("%Y-%m") == key))
+        monthly.append(sum(1 for a in alert_rows if a.reported_at.strftime("%Y-%m") == key))
 
-    yearly_counts = Counter(a.reported_at.strftime("%Y") for a in alerts)
+    yearly_counts = Counter(a.reported_at.strftime("%Y") for a in alert_rows)
     years = sorted(yearly_counts.keys()) or [now.strftime("%Y")]
     yearly = [yearly_counts.get(y, 0) for y in years]
 
-    status_counts = Counter(a.status for a in alerts)
-    risk_counts = Counter(a.risk_category_at_alert for a in alerts)
-    category_counts = Counter(a.emergency_category for a in alerts)
+    status_counts = dict(
+        db.session.query(SOSAlert.status, func.count(SOSAlert.id)).group_by(SOSAlert.status).all()
+    )
+    risk_counts = dict(
+        db.session.query(SOSAlert.risk_category_at_alert, func.count(SOSAlert.id))
+        .group_by(SOSAlert.risk_category_at_alert).all()
+    )
+    category_counts = dict(
+        db.session.query(SOSAlert.emergency_category, func.count(SOSAlert.id))
+        .group_by(SOSAlert.emergency_category).all()
+    )
     hotspots = Counter(
-        (round(a.latitude, 2), round(a.longitude, 2)) for a in alerts
+        (round(a.latitude, 2), round(a.longitude, 2)) for a in alert_rows
     ).most_common(5)
     high_risk_zones = RiskZone.query.filter_by(risk_level="High", is_active=True).all()
 
@@ -544,7 +572,7 @@ def analytics():
     teams = RescueTeam.query.order_by(RescueTeam.name).all()
     team_perf = []
     for t in teams:
-        t_alerts = [a for a in alerts if a.rescue_team_id == t.id]
+        t_alerts = [a for a in alert_rows if a.rescue_team_id == t.id]
         t_resolved = [a for a in t_alerts if a.status == SOSStatus.RESOLVED.value]
         res_mins = [
             (a.resolved_at - a.assigned_at).total_seconds() / 60.0
@@ -560,13 +588,15 @@ def analytics():
         })
 
     notif_stats = delivery_stats()
+    resolved_count = status_counts.get(SOSStatus.RESOLVED.value, 0)
+    total_alerts = sum(status_counts.values())
     stats = {
         "tourists": User.query.filter_by(role=Role.TOURIST.value).count(),
-        "alerts": len(alerts),
-        "active": sum(1 for a in alerts if a.is_active),
-        "resolved": status_counts.get(SOSStatus.RESOLVED.value, 0),
+        "alerts": total_alerts,
+        "active": total_alerts - resolved_count,
+        "resolved": resolved_count,
         "reports": IncidentReport.query.count(),
-        "avg_response_minutes": _average_response(alerts),
+        "avg_response_minutes": _average_response(alert_rows),
         "ai_predictions": AIPrediction.query.count(),
     }
     return render_template(
