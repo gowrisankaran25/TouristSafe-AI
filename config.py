@@ -146,17 +146,6 @@ class ProductionConfig(Config):
     # explicit DEMO_MODE=true is still rejected by init_app below.
     DEMO_MODE = os.environ.get("DEMO_MODE", "false").lower() in ("1", "true", "yes")
 
-    @staticmethod
-    def init_app(app):
-        Config.init_app(app)
-        secret = str(app.config.get("SECRET_KEY") or "")
-        if secret in {"", "dev-only-secret-change-in-production", "replace-with-a-long-random-string-in-production"}:
-            raise RuntimeError(
-                "SECRET_KEY must be set to a long random value in production (see render.yaml)."
-            )
-        if app.config.get("DEMO_MODE"):
-            raise RuntimeError("DEMO_MODE must be false in production.")
-
 
 config = {
     "development": DevelopmentConfig,

@@ -46,7 +46,7 @@
 
 ## Runtime & Deployment Notes
 
-- `create_app()` runs idempotent additive schema upgrades (`scripts/migrate_db.py`) once per process at startup, before the first HTTP request or Socket.IO connection. No DDL runs on `/health`.
+- `run.py` runs idempotent additive schema upgrades (`scripts/migrate_db.py`) once per process on the first application request, so `/health` can pass without triggering DDL.
 - The in-process maintenance worker (SLA escalation + notification retries) is single-process by design. Render uses one Gunicorn worker with the gevent-websocket worker class and `SOCKETIO_ASYNC_MODE=gevent`. Set `BACKGROUND_JOBS_ENABLED=false` and use an external scheduler when scaling out.
 - The service worker caches only public pages and static assets; authenticated/admin pages, APIs and evidence uploads are never cached.
 - Socket.IO accepts either the Flask-Login session cookie or a stateless Bearer/X-API-Token handshake. Multi-worker deployments require an external message queue (for example Redis) for room broadcast.

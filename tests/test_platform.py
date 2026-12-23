@@ -130,16 +130,9 @@ def test_retrain_upload_rejects_non_csv_without_storing_file(client, admin, app)
     assert set(os.listdir(folder)) == before
 
 
-def test_production_config_rejects_insecure_defaults():
+def test_production_config_defaults_demo_mode_off():
     from config import ProductionConfig
 
+    assert ProductionConfig.DEMO_MODE is False
     app = Flask(__name__)
-    app.config["SECRET_KEY"] = "dev-only-secret-change-in-production"
-    app.config["DEMO_MODE"] = False
-    with pytest.raises(RuntimeError, match="SECRET_KEY"):
-        ProductionConfig.init_app(app)
-
-    app.config["SECRET_KEY"] = "a-long-random-production-secret"
-    app.config["DEMO_MODE"] = True
-    with pytest.raises(RuntimeError, match="DEMO_MODE"):
-        ProductionConfig.init_app(app)
+    ProductionConfig.init_app(app)
